@@ -1,0 +1,55 @@
+---
+import '../styles/form.css'
+---
+<div class="note-scene" id="noteScene">
+    <div class="note-sun" aria-hidden="true"><span class="note-sun-disc"></span></div>
+    <form class="note" id="note" action="/api/contact" method="post" novalidate aria-labelledby="noteTitle">
+      <p class="note-title" id="noteTitle">
+        <span class="note-kicker">Let's talk about</span>
+        <span class="note-phrase" id="notePhrase">the web app you keep sketching on napkins.</span>
+      </p>
+
+      <fieldset class="note-topics">
+        <legend class="visually-hidden">What it's about</legend>
+        <label class="chip"><input type="radio" name="topic" value="a web app" data-phrase="the web app you keep sketching on napkins." data-ask="What should it do, and who is it for?" checked />A web app</label>
+        <label class="chip"><input type="radio" name="topic" value="data and machine learning" data-phrase="the data you're sure is trying to tell you something." data-ask="What's the data, and what do you want to learn from it?" />Data and ML</label>
+        <label class="chip"><input type="radio" name="topic" value="maps and geospatial work" data-phrase="a map that should do more than drop pins." data-ask="Which place, and what should the map show?" />Maps</label>
+        <label class="chip"><input type="radio" name="topic" value="a developer tool" data-phrase="the tool your team keeps wishing someone would build." data-ask="What's slow or painful today?" />A developer tool</label>
+        <label class="chip"><input type="radio" name="topic" value="an internship" data-phrase="a seat on your team, where I can ship real work." data-ask="Tell me about the team and the role." />An internship</label>
+        <label class="chip"><input type="radio" name="topic" value="something else" data-phrase="something neither of us has named yet." data-ask="Tell me what you have in mind." />Something else</label>
+      </fieldset>
+
+      <div class="note-fields">
+        <div class="field">
+          <label for="noteName">Your name</label>
+          <input id="noteName" name="name" type="text" autocomplete="name" maxlength="100" required aria-describedby="noteNameError" />
+          <p class="field-error" id="noteNameError"></p>
+        </div>
+        <div class="field">
+          <label for="noteEmail">Email to reply to</label>
+          <input id="noteEmail" name="email" type="email" autocomplete="email" maxlength="200" required aria-describedby="noteEmailError" />
+          <p class="field-error" id="noteEmailError"></p>
+        </div>
+        <div class="field field-wide">
+          <label for="noteMessage">Message</label>
+          <textarea id="noteMessage" name="message" rows="5" maxlength="5000" required placeholder="What should it do, and who is it for?" aria-describedby="noteMessageError"></textarea>
+          <p class="field-error" id="noteMessageError"></p>
+        </div>
+      </div>
+
+      <!-- Left empty by people; bots fill it in. -->
+      <div class="note-trap" aria-hidden="true">
+        <label for="noteCompany">Company</label>
+        <input id="noteCompany" name="company" type="text" tabindex="-1" autocomplete="off" />
+      </div>
+
+      <div class="note-send">
+        <button type="submit" class="note-btn" data-magnet><i class="note-btn-sun" aria-hidden="true"></i><span class="note-btn-label">Send message</span></button>
+        <p class="note-status" id="noteStatus" role="status"></p>
+      </div>
+    </form>
+  </div>
+
+<script>
+  import '../scripts/contact.js'
+</script>

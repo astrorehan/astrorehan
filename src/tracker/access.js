@@ -1,0 +1,79 @@
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { getSecret } from "astro:env/server";
+import { createStore } from "./store.mjs";
+import { sheetsStore } from "./sheets.mjs";
+import { withSnapshots } from "./cache.mjs";
+
+const name = import.meta.env.PROD ? "__Host-tracker" : "tracker";
+const ttl = 12 * 3600;
+const options = {
+  path: "/", httpOnly: true, sameSite: "strict", secure: import.meta.env.PROD,
+};
+export const privacy = {
+  "Cache-Control": "private, no-store",
+  "X-Robots-Tag": "noindex, nofollow, noarchive",
+  "Referrer-Policy": "same-origin",
+  "X-Frame-Options": "DENY",
+  "X-Content-Type-Options": "nosniff",
+};
+const owner = () => getSecret("TRACKER_OWNER_KEY");
+const token = () => getSecret("TRACKER_MCP_TOKEN");
+const sheetsURL = () => getSecret("TRACKER_SHEETS_URL");
+const sheetsKey = () => getSecret("TRACKER_SHEETS_SECRET");
+const local = () => import.meta.env.DEV && !sheetsURL() && !sheetsKey();
+export const configured = () => !!(owner()?.length >= 32 && owner() !== token() &&
+  (local() || (sheetsURL() && sheetsKey()?.length >= 32 && ![owner(), token()].includes(sheetsKey()))));
+
+async function connect() {
+  if (import.meta.env.DEV && local()) {
+    const { workbookStore } = await import("./local.mjs");
+    return workbookStore(getSecret("TRACKER_LOCAL_DIR"));
+  }
+  const db = sheetsStore(sheetsURL(), sheetsKey());
+  if (import.meta.env.DEV) {
+    const { localSessions } = await import("./sessions.mjs");
+    return { ...db, ...localSessions(getSecret("TRACKER_LOCAL_DIR")) };
+  }
+  return db;
+}
+
+let connection;
+export function store() {
+  return connection ??= connect().then(createStore).then(db => withSnapshots(db))
+    .catch(err => { connection = undefined; throw err; });
+}
+
+function matches(candidate, secret) {
+  if (!configured() || !secret || secret.length < 32 || typeof candidate !== "string") return false;
+  const a = Buffer.from(candidate);
+  const b = Buffer.from(secret);
+  return a.length === b.length && timingSafeEqual(a,b);
+}
+const digest = session => createHmac("sha256", owner()).update(sheetsURL() || "xlsx").update(session).digest("hex");
+
+export async function login(cookies, key) {
+  if (!matches(key, owner())) return false;
+  const session = randomBytes(32).toString("base64url");
+  const db = await store();
+  await db.signIn(digest(session), Date.now() + ttl * 1000);
+  if (import.meta.env.DEV && !db.snapshot()) void db.list().catch(() => {});
+  cookies.set(name, session, { ...options, maxAge: ttl });
+  return true;
+}
+export async function logout(cookies) {
+  const session = cookies.get(name)?.value;
+  if (session && configured()) await (await store()).signOut(digest(session));
+  cookies.delete(name, options);
+}
+export async function isOwner(cookies) {
+  const session = cookies.get(name)?.value;
+  if (!configured() || !session) return false;
+  return (await store()).valid(digest(session));
+}
+export function isAgent(request) {
+  const auth = request.headers.get("authorization");
+  return !request.headers.has("origin") && auth?.startsWith("Bearer ") && matches(auth.slice(7), token());
+}
+export function sameOrigin(request) {
+  return request.headers.get("origin") === new URL(request.url).origin;
+}

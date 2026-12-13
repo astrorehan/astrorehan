@@ -1,0 +1,135 @@
+/* Scroll thumbs are siblings of the scrollable layer. No track or reserved gutter. */
+.scroll-frame { position: relative; }
+.pill-scroll { scrollbar-width: none; }
+.pill-scroll::-webkit-scrollbar { display: none; }
+.scroll-pill {
+  position: absolute;
+  display: block;
+  z-index: 6;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  opacity: .32;
+  transition: opacity .25s;
+}
+.scroll-pill[hidden] { display: none; }
+.scroll-pill.page-pill { position: fixed; }
+.scroll-pill.down { right: 0; top: 4px; width: 13px; }
+.scroll-pill.across { bottom: 0; left: 4px; height: 13px; }
+.scroll-pill::after {
+  content: "";
+  display: block;
+  position: absolute;
+  border-radius: 100px;
+  background: #9c5b31;
+  box-shadow: 0 0 0 1px #fff9ef9c;
+  transition: inset .18s, background-color .18s;
+}
+.scroll-pill.down::after { inset: 0 4px; }
+.scroll-pill.across::after { inset: 4px 0; }
+.scroll-pill:is(:hover,:active,.moving) { opacity: .94; }
+.scroll-pill:active { cursor: grabbing; }
+.scroll-pill.down:is(:hover,:active)::after { inset: 0 3px; }
+.scroll-pill.across:is(:hover,:active)::after { inset: 3px 0; }
+.scroll-pill:is(:hover,:active)::after { background: #c2511d; }
+body:has(#editor[open]) > .page-pill { visibility: hidden; }
+
+/* The native select still owns the submitted value. */
+.select { min-width: 0; }
+.select svg { transition: transform .22s,color .22s; }
+.select:has([aria-expanded=true]) svg:last-child { transform: translateY(-50%) rotate(180deg); }
+.tracker .pick { display: flex; align-items: center; gap: 9px; width: 100%; white-space: nowrap; text-align: left; }
+.tracker .pick:is([aria-expanded=true],:focus-visible) {
+  outline: none;
+  border-color: #de814b;
+  box-shadow: 0 0 0 3px #ffa54d2e;
+}
+.status-field .pick { position: relative; }
+.status-field .pick::after {
+  content: "";
+  margin: 0 4px 4px auto;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid;
+  border-bottom: 1.5px solid;
+  rotate: 45deg;
+  transition: rotate .2s;
+}
+.status-field .pick[aria-expanded=true]::after { rotate: 225deg; margin-bottom: -3px; }
+.tracker-menu {
+  position: fixed;
+  margin: 0;
+  inset: auto;
+  padding: 5px;
+  border: 1px solid #e8d7bd;
+  border-radius: 15px;
+  background: #fffdf8;
+  color: var(--ink);
+  box-shadow: 0 3px 8px #8c48210b,0 14px 40px #64370f25,inset 0 1px white;
+  max-width: calc(100vw - 24px);
+  overflow: hidden;
+  font-size: 13px;
+}
+.tracker-menu.listbox { width: max-content; }
+.choices { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.tracker-menu.listbox:popover-open { display: flex; flex-direction: column; }
+.choice-list { min-width: 156px; }
+#range-button-popup .choice-list { min-width: 118px; }
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 37px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color .15s,color .15s;
+}
+.choice.current { background: #fbf2e1; }
+.choice[aria-selected=true] { color: #9e390e; font-weight: 630; background: #ffecd5; }
+.choice[aria-selected=true]::after {
+  content: "";
+  width: 5px;
+  height: 10px;
+  margin: -3px 3px 0 auto;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+.choice[data-status]::before,.pick[data-status]::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--edge);
+  box-shadow: 0 0 0 3px color-mix(in srgb,var(--edge) 12%,transparent);
+}
+.tracker-menu.dialog { width: 300px; padding: 12px; overflow-y: auto; scrollbar-width: none; }
+.month-head,.month-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.month-head strong { font-size: 15px; font-weight: 590; }
+.month-step { font-size: 23px; line-height: 1; width: 34px; height: 32px; border-radius: 10px; }
+.month-days { display: grid; grid-template-columns: repeat(7,1fr); text-align: center; gap: 2px; padding: 9px 0; }
+.month-days small { color: var(--ink-3); padding-bottom: 3px; }
+.month-day { height: 31px; border-radius: 9px; font-weight: 520; }
+.month-day.outside { color: #897d6e; }
+.month-day[aria-current] { color: var(--sun); font-weight: 660; box-shadow: inset 0 0 0 1px #f6cdaa; }
+.month-day:hover,.month-step:hover { background: #fbefd9; }
+.month-day[aria-pressed=true],.month-apply { background: var(--lit); box-shadow: var(--glow); color: white; }
+.month-foot { border-top: 1px solid var(--line); padding-top: 10px; }
+.month-apply { border-radius: 10px; height: 36px; min-width: 66px; }
+.tracker .month-input { font-size: 13px; padding: 6px 10px; min-height: 36px; }
+#synced { font-variant-numeric: tabular-nums; }
+#synced:not(:empty)::before { content: "· "; }
+.storage { white-space: nowrap; }
+@media (max-width: 390px) {
+  .toolbar .select .pick { font-size: 12px; }
+}
+@media (max-width: 345px) {
+  .toolbar .select .pick { font-size: 11px; padding-right: 22px; }
+  .select svg:last-child { right: 6px; }
+}
+@media (forced-colors: active) {
+  .scroll-pill::after { background: ButtonText; }
+  .choice.current { outline: 1px solid Highlight; outline-offset: -2px; }
+}

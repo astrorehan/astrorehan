@@ -2,10 +2,15 @@
   "name": "astrorehan-portfolio",
   "version": "1.0.0",
   "description": "Portfolio website for Muhammad Raihan Surya",
-  "main": "app.js",
   "scripts": {
-    "dev": "python -m http.server 8000",
-    "test": "echo \"No tests specified\""
+    "dev": "astro dev",
+    "test": "node --test tests/*.test.mjs",
+    "build": "astro build",
+    "tracker:setup": "node scripts/setup-tracker.mjs",
+    "mcp": "node --env-file-if-exists=.env.mcp mcp/server.mjs",
+    "tracker:migrate": "node --env-file-if-exists=.env.local scripts/import-tracker.mjs --local --sheets",
+    "tracker:import": "node --env-file-if-exists=.env.local scripts/import-tracker.mjs",
+    "test:ui": "playwright test"
   },
   "repository": {
     "type": "git",
@@ -19,6 +24,38 @@
   },
   "homepage": "https://github.com/astrorehan/astrorehan#readme",
   "dependencies": {
-    "@vercel/analytics": "^2.0.1"
+    "@astrojs/vercel": "^12.0.1",
+    "@fontsource-variable/newsreader": "^5.3.1",
+    "@lucide/astro": "^1.91.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@vercel/analytics": "^2.0.1",
+    "astro": "^7.5.1",
+    "csv-parse": "^7.0.3",
+    "proper-lockfile": "^4.1.2",
+    "read-excel-file": "^9.3.26",
+    "three": "^0.187.0",
+    "write-excel-file": "^4.1.13",
+    "zod": "^4.6.7"
+  },
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
+  },
+  "overrides": {
+    "@vercel/routing-utils": {
+      "path-to-regexp": "6.3.0"
+    },
+    "svgo": {
+      "css-what": "8.1.0"
+    },
+    "@mapbox/node-pre-gyp": {
+      "tar": "8.1.7"
+    },
+    "archiver-node": {
+      "minimatch": "^11.0.12"
+    }
   }
 }

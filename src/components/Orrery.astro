@@ -1,0 +1,56 @@
+---
+const orbits = [
+  { rx: 395, ry: 279, angle: 165, size: 68 },
+  { rx: 494, ry: 344, angle: 309, size: 44 },
+  { rx: 623, ry: 430, angle: 247, size: 18 },
+];
+---
+<div class="space" aria-hidden="true">
+  <canvas id="stars"></canvas>
+  <div class="system">
+    <div class="orbits">
+      {orbits.map(({rx,ry,angle,size}) => (
+        <div class="orbit" style={`width:${rx/5}%;height:${ry/5}%`}>
+          <img class="moon" src="/moon.webp" alt="" data-rx={rx} data-ry={ry} data-angle={angle}
+               style={`width:${size*50/rx}%;`} />
+          {[46,123,201,308].map(a => (
+            <i style={`left:${50+50*Math.cos((a+rx)*Math.PI/180)}%;top:${50+50*Math.sin((a+rx)*Math.PI/180)}%`}/>
+          ))}
+        </div>
+      ))}
+    </div>
+    <div class="sun">
+      <img src="/sun.webp" id="photo" fetchpriority="high" width="1344" height="1344" alt="" />
+      <canvas id="plasma"></canvas>
+    </div>
+  </div>
+</div>
+<style>
+  .space { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  #stars { width: 100%; height: 100%; }
+  .system {
+    position: absolute; top: 49%; left: min(73%,50% + 402px); translate: -50% -50%;
+    width: min(65vw,107svh,1170px); aspect-ratio: 1;
+    background: radial-gradient(closest-side, #ff812680 35%,#ff62005c 49%,#fa560025 64%,#c655000f 80%,transparent);
+    animation: dawn 1.45s cubic-bezier(.19,1,.22,1) backwards;
+  }
+  @keyframes dawn { from { opacity: .15; scale: .82; } }
+  .orbits { position: absolute; inset: 0; transform: rotate(-29deg); }
+  .orbit { position: absolute; left: 50%; top: 50%; translate: -50% -50%; border: 1px solid #ffcd9938; border-radius: 100%; }
+  .orbit:nth-child(2) { border-color: #ffe6ce2b; }
+  .orbit:last-child { border-color: #ffe6ce21; }
+  .orbit i,.moon { position: absolute; translate: -50% -50%; }
+  .orbit i { width: 5px; height: 5px; border-radius: 50%; background: #ffdebe; box-shadow: 0 0 12px #ffb274a6; }
+  .orbit i:nth-child(2n) { width: 3px; height: 3px; opacity: .65; }
+  .moon { border-radius: 100%; aspect-ratio: 1; box-shadow: 0 0 0 1px #ffbb7624,4px 0 14px -5px #ff8b4166; }
+  .sun { position: absolute; inset: 18%; mix-blend-mode: screen; mask-image: radial-gradient(closest-side, #000 79%, #000c 85%, transparent 100%); }
+  .sun img,.sun canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .sun canvas { visibility: hidden; }
+  @media (min-width: 721px) {
+    .space { mask-image: linear-gradient(90deg, #0005 27%, #0006 40%, black 51%); }
+  }
+  @media (max-width: 720px) {
+    .system { left: 52%; top: calc(57px + var(--art-height) / 2); width: calc(var(--art-height) * 1.5); }
+    .space { mask-image: linear-gradient(to bottom, transparent 20px, black 96px, black var(--art-height), #0002 calc(var(--art-height) + 145px)); }
+  }
+</style>

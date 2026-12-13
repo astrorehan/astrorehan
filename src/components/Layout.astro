@@ -1,0 +1,38 @@
+---
+import "../styles/reset.css";
+import "../styles/site.css";
+import geist from "../../fonts/Geist.ttf?url";
+import "@fontsource-variable/newsreader/standard-italic.css";
+const { title, description, privatePage = false } = Astro.props;
+---
+<!doctype html>
+<html lang={privatePage ? "id" : "en"}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title} · Raihan Surya</title>
+    <meta name="theme-color" content={privatePage ? "#fff9ec" : "#080809"} />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href={geist} as="font" type="font/ttf" crossorigin />
+    {privatePage ? <meta name="robots" content="noindex,nofollow,noarchive" /> : <>
+      <meta name="description" content={description} />
+      <meta property="og:title" content={title + " · Raihan Surya"} />
+      <meta property="og:description" content={description} />
+      <meta property="og:type" content="website" />
+      <meta property="og:url" content={Astro.url.href} />
+      <meta property="og:image" content="https://astro.ai.id/og.png" />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
+      <meta property="og:image:alt" content="Raihan Surya with a bright orange sun and orbiting planets" />
+      <meta name="twitter:card" content="summary_large_image" />
+      <link rel="canonical" href={Astro.url.href} />
+      <link rel="manifest" href="/site.webmanifest" />
+      {import.meta.env.PROD && <script is:inline defer src="/_vercel/insights/script.js"></script>}
+    </>}
+    <slot name="head" />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="540" viewBox="0 0 1000 540">
+  <title>Tracr spending chart illustration</title>
+  <defs>
+    <linearGradient id="bg" x2=".95" y2=".7"><stop stop-color="#aad9ff"/><stop offset=".6" stop-color="#ddd9ff"/><stop offset="1" stop-color="#ffcada"/></linearGradient>
+    <linearGradient id="logo" x2="1" y2=".7"><stop stop-color="#007aff"/><stop offset=".5" stop-color="#af52de"/><stop offset="1" stop-color="#ff2d55"/></linearGradient>
+    <filter id="shadow" x="-.5" width="2" y="-.5" height="2"><feDropShadow dy="20" stdDeviation="20" flood-color="#513d90" flood-opacity=".24"/></filter>
+  </defs>
+  <rect width="1000" height="540" fill="url(#bg)"/>
+  <g filter="url(#shadow)" transform="rotate(7 630 255)">
+    <rect x="380" y="98" width="430" height="315" rx="35" fill="white"/>
+    <text x="456" y="164" font-family="Arial,sans-serif" font-size="28" fill="#1b1b34" font-weight="bold">Weekly spending</text>
+    <path stroke="#e8e9ed" stroke-width="2" d="M456 210h304M456 280h304M456 350h304"/>
+    <path stroke="#d3d4ff" stroke-linecap="round" stroke-width="26" d="M471 339v-53M517 339v-84M563 339v-29M655 339v-80M701 339v-40M747 339v-91"/>
+    <path stroke="#785bee" stroke-linecap="round" stroke-width="26" d="M609 339V208"/>
+  </g>
+  <g filter="url(#shadow)" transform="translate(166 150) rotate(-11 128 128) scale(.5)">
+    <rect width="512" height="512" rx="116" fill="#f5f5f7"/>
+    <path d="M68 90H444V152H216V410H172V152H68Z" fill="url(#logo)"/>
+  </g>
+</svg>

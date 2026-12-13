@@ -1,0 +1,88 @@
+---
+import Layout from "../components/Layout.astro";
+import Dashboard from "../components/Dashboard.astro";
+import ArrowRight from "@lucide/astro/icons/arrow-right";
+import LockKeyhole from "@lucide/astro/icons/lock-keyhole";
+import LogOut from "@lucide/astro/icons/log-out";
+import Eye from "@lucide/astro/icons/eye";
+import EyeOff from "@lucide/astro/icons/eye-off";
+import KeyRound from "@lucide/astro/icons/key-round";
+import { configured, isOwner, login, logout, privacy, sameOrigin, store } from "../tracker/access";
+import "../styles/tracker.css";
+import "../styles/tracker-controls.css";
+import "../styles/tracker-motion.css";
+
+export const prerender = false;
+const { request, cookies } = Astro;
+for (const [k,v] of Object.entries(privacy)) Astro.response.headers.set(k,v);
+let authenticated = false;
+let snapshot = null;
+let message = "";
+try {
+  if (request.method === "POST") {
+    if (!sameOrigin(request)) return new Response(null, { status: 403, headers: privacy });
+    const data = await request.formData();
+    const exit = data.get("action") === "logout";
+    if (exit) await logout(cookies);
+    if (exit || await login(cookies, data.get("key"))) {
+      return new Response(null, { status: 303, headers: { ...privacy, Location: "/tracker" } });
+    }
+    Astro.response.status = 401;
+    message = "Kunci akses salah.";
+  }
+  authenticated = await isOwner(cookies);
+  if (authenticated) snapshot = (await store()).snapshot();
+  if (!configured()) message = "Akses pemilik belum dikonfigurasi.";
+} catch {
+  Astro.response.status = 503;
+  message = "Tracker belum tersedia. Coba lagi nanti.";
+}
+---
+<Layout title="Tracker lomba" privatePage>
+  <div class:list={["tracker", { "signed-out": !authenticated }]}>
+    <header class="wrap tracker-header">
+      <a class="brand" href="/"><img src="/icon.svg" alt="" width="33" height="33" />astrorehan</a>
+      {authenticated ? <form method="post">
+        <button class="secondary" name="action" value="logout">Keluar <LogOut size={17}/></button>
+      </form> : <a class="home-link" href="/">Beranda <ArrowRight size={16}/></a>}
+    </header>
+    <div class="sunlight" aria-hidden="true">
+      <div class="haze"></div>
+      {Array.from({length: 14}, (_,i) => <i style={`--x:${(i*37)%98}%;--y:${(i*29)%76+20}%;--delay:-${i*1.7}s;--cycle:${8+i%7}s`}/>)}
+    </div>
+    {authenticated ? <Dashboard snapshot={snapshot} /> : (
+      <main class="login">
+        <form method="post">
+          <div class="eyebrow"><LockKeyhole size={14} /> Ruang pribadi</div>
+          <h1>Tracker <em>lomba</em></h1>
+          <p>Masuk untuk melihat jadwal dan tenggat lomba.</p>
+          <label for="key">Kunci akses</label>
+          <div class="access-field">
+            <KeyRound size={18} />
+            <input id="key" name="key" type="password" required autocomplete="current-password" maxlength="512" placeholder="Masukkan kunci pemilik"/>
+            <button type="button" id="reveal-key" aria-label="Tampilkan kunci" aria-pressed="false" hidden><Eye size={18}/><EyeOff size={18}/></button>
+          </div>
+          {message && <p class="failure" role="alert">{message}</p>}
+          <button class="primary" disabled={!configured()}>Masuk <ArrowRight size={18}/></button>
+        </form>
+      </main>
+    )}
+  </div>
+</Layout>
+<script>
+  import { scrollPills } from "../scripts/tracker/scroll.js";
+  scrollPills(document.documentElement, document.body);
+  const loginForm = document.querySelector(".login form");
+  loginForm?.addEventListener("submit", () => loginForm.setAttribute("aria-busy","true"));
+  window.addEventListener("pageshow", () => loginForm?.removeAttribute("aria-busy"));
+  const button = document.querySelector<HTMLButtonElement>("#reveal-key");
+  const input = document.querySelector<HTMLInputElement>("#key");
+  if (button && input) {
+    button.hidden = false;
+    button.onclick = () => {
+      const reveal = input.type === "password";
+      input.type = reveal ? "text" : "password";
+      button.setAttribute("aria-pressed", String(reveal));
+    };
+  }
+</script>

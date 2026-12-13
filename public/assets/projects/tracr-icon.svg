@@ -1,0 +1,16 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Apple Spectrum multi-chromatic ramp: vibrant Apple Blue to Purple to Pink -->
+    <linearGradient id="tracrSpectrum" x1="68" y1="90" x2="444" y2="410" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#007AFF"/>
+      <stop offset="0.5" stop-color="#AF52DE"/>
+      <stop offset="1" stop-color="#FF2D55"/>
+    </linearGradient>
+  </defs>
+
+  <!-- App-icon squircle tile: Warm Platinum substrate -->
+  <rect width="512" height="512" rx="116" fill="#F5F5F7"/>
+
+  <!-- The mark: bold "T" — wide top bar + left-of-center stem, sharing the Apple spectrum ramp -->
+  <path d="M68 90 H444 V152 H216 V410 H172 V152 H68 Z" fill="url(#tracrSpectrum)"/>
+</svg>

@@ -1,0 +1,40 @@
+---
+import ArrowUpRight from "@lucide/astro/icons/arrow-up-right";
+import Menu from "@lucide/astro/icons/menu";
+import X from "@lucide/astro/icons/x";
+const projects = Astro.url.pathname.startsWith("/projects");
+---
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap nav-wrap">
+    <a class="brand" href="/"><img src="/icon.svg" alt="" width="36" height="36" />astrorehan</a>
+    <nav id="navigation" aria-label="Main">
+      <a href="/" aria-current={!projects ? "page" : undefined}>Home</a>
+      <a href="/projects" aria-current={projects ? "page" : undefined}>Projects</a>
+      <a href="/#about">About</a>
+    </nav>
+    <div class="header-actions">
+      <a class="talk" href="/#contact">Let's talk <ArrowUpRight size={17}/></a>
+      <button id="menu" class="round" aria-expanded="false" aria-controls="navigation" aria-label="Menu">
+        <Menu size={20}/><X size={20}/>
+      </button>
+    </div>
+  </div>
+</header>
+<script>
+  const button = document.querySelector<HTMLButtonElement>("#menu")!;
+  const header = document.querySelector("header")!;
+  function toggleMenu(open: boolean) {
+    header.classList.toggle("expanded", open);
+    button.setAttribute("aria-expanded", String(open));
+  }
+  document.addEventListener("click", e => {
+    toggleMenu(button.contains(e.target as Node) && !header.classList.contains("expanded"));
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && header.classList.contains("expanded")) {
+      toggleMenu(false);
+      button.focus();
+    }
+  });
+</script>

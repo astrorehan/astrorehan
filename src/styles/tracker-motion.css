@@ -1,0 +1,93 @@
+/* A slow sweep of light over the sunrise. The controls stay on their own layer. */
+.sunlight {
+  position: absolute;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  inset: 0 0 auto 35%;
+  height: clamp(285px,22vw,400px);
+  mask-image: linear-gradient(black 65%, transparent);
+}
+.signed-out .sunlight { height: 93%; }
+.haze {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 40% 56% at 60% 43%, #fffcc88c, transparent),
+    linear-gradient(114deg,transparent 37%,#fff8bd42 48%,transparent 58%);
+}
+.sunlight i {
+  position: absolute;
+  inset: var(--y) auto auto var(--x);
+  border-radius: 50%;
+  width: 3px;
+  height: 3px;
+  background: #fffde7;
+  box-shadow: 0 0 6px 2px #fff197;
+  opacity: 0;
+}
+.tracker form[aria-busy=true] .primary {
+  position: relative;
+  opacity: 1;
+  color: transparent;
+  pointer-events: none;
+}
+.tracker form[aria-busy=true] .primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid #fffc;
+  border-right-color: transparent;
+  animation: tracker-reload .75s linear infinite;
+}
+@media (max-width:700px) {
+  .sunlight { height: 225px; }
+  .signed-out .sunlight { height: 42svh; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes veil { from { opacity: .18; translate: -7% 4%; } to { opacity: .87; translate: 9% -6%; } }
+  @keyframes drifting {
+    0% { opacity: 0; transform: translate(0,20px) scale(.3); }
+    44% { opacity: .95; }
+    100% { opacity: 0; transform: translate(50px,-86px) scale(1.15); }
+  }
+  @keyframes tracker-in { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes tracker-fade { from { opacity: .2; } }
+  @keyframes unfold { from { opacity: 0; scale: .98 .91; } }
+  @keyframes kindle { 50% { box-shadow: var(--glow),0 0 0 5px #ec7e2721; } }
+  @keyframes signal { 50% { box-shadow: 0 0 0 4px #ffb53738,0 0 12px #ffb537; } }
+  @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+  .sunlight i { animation: drifting var(--cycle) var(--delay) linear infinite; }
+  .haze { animation: veil 7s ease-in-out infinite alternate; }
+  .tracker-header,.dash-head,.calendar,.login form { animation: tracker-fade .36s ease-out; }
+  .tracker .eyebrow,.tracker h1,.login p,.login .access-field,#soon-title { animation: tracker-in .52s var(--ease-out) backwards; }
+  .tracker h1,.login .access-field { animation-delay: .05s; }
+  #soon-title,.login p { animation-delay: .1s; }
+  .tracker-menu:popover-open { animation: unfold .21s var(--ease-out); }
+  .tracker-menu:popover-open .choice,.month-day { animation: tracker-fade .23s ease; }
+  .days .today b { animation: kindle 3.4s ease-in-out infinite; }
+  .today-line::after,.track[data-status=active] .tag::before { animation: signal 3.4s ease-in-out infinite; }
+  .track :is(.frozen,.lane),.days b,.month-day,.jump strong,.tracker-header button {
+    transition: box-shadow .2s, color .2s, background-color .2s;
+  }
+  .days button:hover b { background-color: #fff0d5; }
+  .days .today:hover b { color: white; }
+  .tracker button:active:not(.bar,.frozen,.month-day) { box-shadow: inset 0 0 0 30px #a856161c; }
+  .tracker .jump:hover strong { color: var(--sun); }
+  #soon svg,.diamond,.date-steps svg,.ends .pin,#close svg { transition: scale .28s var(--ease-spring),rotate .3s,translate .3s; }
+  #soon:hover svg:last-child { translate: 2px -2px; }
+  #close:hover svg { rotate: 90deg; }
+  .date-steps button:hover svg { scale: 1.15; }
+  .bar:hover .pin { scale: 1.12 1.22; }
+  #editor[open]::backdrop { animation: tracker-fade .25s; }
+  #editor[open] .editor-body > * { animation: tracker-in .35s var(--ease-out) backwards; }
+  #editor[open] .editor-body > :nth-child(n+5) { animation-delay: .05s; }
+  #editor[open] .editor-body > :nth-child(n+10) { animation-delay: .1s; }
+  .scroll-frame:has([aria-busy=true]) + #empty {
+    background: linear-gradient(100deg, transparent 25%,#ffdf983d 48%,transparent 72%) 100% 0/230% 100%;
+    animation: shimmer 2s linear infinite;
+  }
+}

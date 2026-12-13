@@ -1,0 +1,23 @@
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-scrim" data-sheet-close></div>
+  <article class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">
+    <div class="sheet-bar">
+      <button type="button" class="sheet-close" data-sheet-close>Close</button>
+      <p class="sheet-crumb" id="sheetCrumb"></p>
+      <nav class="sheet-step" aria-label="Other projects">
+        <a class="sheet-step-link" id="sheetPrev" href="#/">Previous</a>
+        <a class="sheet-step-link" id="sheetNext" href="#/">Next</a>
+      </nav>
+    </div>
+    <div class="sheet-body" id="sheetBody"></div>
+  </article>
+</div>
+
+<div class="zoom" id="zoom" role="dialog" aria-modal="true" aria-label="Enlarged screenshot" hidden>
+  <button type="button" class="zoom-close" data-zoom-close>Close</button>
+  <a id="zoomOriginal" class="zoom-original" target="_blank" rel="noopener">Open full image ↗</a>
+  <figure class="zoom-figure" data-zoom-close>
+    <img class="zoom-img" id="zoomImg" alt="" />
+    <figcaption class="zoom-cap" id="zoomCap"></figcaption>
+  </figure>
+</div>

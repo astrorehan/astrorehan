@@ -1,0 +1,125 @@
+---
+import CalendarDays from "@lucide/astro/icons/calendar-days";
+import ChevronLeft from "@lucide/astro/icons/chevron-left";
+import ChevronRight from "@lucide/astro/icons/chevron-right";
+import Plus from "@lucide/astro/icons/plus";
+import RefreshCw from "@lucide/astro/icons/refresh-cw";
+import Search from "@lucide/astro/icons/search";
+import X from "@lucide/astro/icons/x";
+import Trash2 from "@lucide/astro/icons/trash";
+import Check from "@lucide/astro/icons/check";
+import ArrowUpRight from "@lucide/astro/icons/arrow-up-right";
+import ChevronDown from "@lucide/astro/icons/chevron-down";
+import Flag from "@lucide/astro/icons/flag";
+import ListFilter from "@lucide/astro/icons/list-filter";
+import CalendarRange from "@lucide/astro/icons/calendar-range";
+import FileSpreadsheet from "@lucide/astro/icons/file-spreadsheet";
+import { statuses } from "../tracker/fields.mjs";
+const options = Object.entries(statuses);
+const links = [
+  ["url","Laman lomba"], ["rulesUrl","Panduan"], ["submitUrl","Formulir pengiriman"], ["proofUrl","Bukti pengiriman"]
+];
+---
+<main id="dashboard" class="wrap" data-snapshot={Astro.props.snapshot ? JSON.stringify(Astro.props.snapshot) : undefined}>
+  <div class="dash-head">
+    <p class="eyebrow"><CalendarDays size={15}/><span id="wib-date">WIB</span></p>
+    <h1>Tracker <em>lomba</em></h1>
+    <div class="soon-slot"><button id="soon" hidden>
+      <Flag size={15} fill="currentColor" />
+      <span id="soon-title"></span><strong id="soon-time"></strong>
+      <ArrowUpRight size={15} />
+    </button></div>
+  </div>
+  <section class="calendar" aria-label="Kalender lomba">
+    <div class="toolbar row">
+      <div class="period-controls row">
+        <button type="button" class="jump" id="jump" aria-label="Pilih tanggal" aria-haspopup="dialog"><strong id="period"></strong><ChevronDown size={16}/></button>
+        <div class="date-steps row">
+          <button id="back" class="action" aria-label="Periode sebelumnya"><ChevronLeft size={16}/></button>
+          <button id="now" class="action">Hari ini</button>
+          <button id="forward" class="action" aria-label="Periode berikutnya"><ChevronRight size={16}/></button>
+        </div>
+      </div>
+      <div class="dash-filters row">
+        <label class="search"><Search size={17}/><input type="search" id="query" aria-label="Cari lomba" placeholder="Cari lomba…"/></label>
+        <div class="select">
+          <ListFilter size={16}/>
+          <select id="filter" aria-label="Filter status">
+            <option value="">Semua status</option>
+            {options.map(([key, value]) => <option value={key}>{value}</option>)}
+          </select>
+          <ChevronDown size={14}/>
+        </div>
+        <div class="select">
+          <CalendarRange size={16}/>
+          <select id="range" aria-label="Rentang kalender">
+            <option value="7">7 hari</option>
+            <option value="14" selected>14 hari</option>
+            <option value="30">30 hari</option>
+          </select>
+          <ChevronDown size={14}/>
+        </div>
+      </div>
+      <button id="add" class="primary"><Plus size={18}/>Tambah lomba</button>
+    </div>
+    <div class="scroll-frame">
+      <div class="scroller" tabindex="0" aria-label="Geser kalender ke kiri atau kanan">
+        <div id="timeline"></div>
+      </div>
+    </div>
+    <div id="empty" hidden></div>
+    <div class="legend row">
+      <span><i class="sample"></i>Periode lomba</span>
+      <span><i class="pin"></i>Tenggat</span>
+      <span><i class="diamond"></i>Pengumuman</span>
+      <span class="storage"><FileSpreadsheet size={15}/><span id="storage">Memuat data…</span><time id="synced"></time></span>
+      <button id="reload" class="secondary"><RefreshCw size={14}/>Muat ulang</button>
+    </div>
+  </section>
+  <p id="notice" role="status"></p>
+
+  <dialog id="editor" aria-labelledby="form-title">
+    <div class="editor-scroll">
+    <form id="entry">
+      <header class="row">
+        <h2 id="form-title">Tambah lomba</h2>
+        <button type="button" id="close" class="action" aria-label="Tutup"><X size={18}/></button>
+      </header>
+      <div class="editor-body">
+        <label class="wide">Nama lomba<input name="name" required maxlength="240" autocomplete="off" /></label>
+        <label>Penyelenggara<input name="organizer" maxlength="240" /></label>
+        <div class="status-field"><span>Status</span><select id="status" name="status" aria-label="Status">{options.map(([key, value]) => <option value={key}>{value}</option>)}</select></div>
+        <label>Proyek<input name="project" maxlength="240" /></label>
+        <label>Lokasi folder<input name="folder" maxlength="1024" /></label>
+        <h3 class="wide"><CalendarDays size={17}/>Jadwal · WIB</h3>
+        <label>Mulai<input type="date" name="start" /></label>
+        <label>Pengumuman<input type="date" name="announcement" /></label>
+        <label>Tanggal tenggat<input type="date" name="deadline" required /></label>
+        <label>Jam tenggat<input type="time" name="time" /></label>
+        <small class="wide">Kosongkan jam jika belum pasti.</small>
+        <label>Waktu pengiriman<input type="datetime-local" name="submittedAt" /></label>
+        <button type="button" class="action" id="mark"><Check size={16}/>Tandai terkirim</button>
+        <h3 class="wide">Aturan dan tautan</h3>
+        <label class="wide">Aturan dan syarat<span class="scroll-frame"><textarea rows="3" name="rules" maxlength="8000"></textarea></span></label>
+        {links.map(([key,label]) => <div class="url-field">
+          <label for={key}>{label}</label>
+          <a data-link={key} aria-label={"Buka " + label} hidden target="_blank" rel="noreferrer noopener"><ArrowUpRight size={16}/></a>
+          <input id={key} name={key} type="url" placeholder="https://" maxlength="2048" pattern="https?://.+" />
+        </div>)}
+        <label class="wide">Catatan<span class="scroll-frame"><textarea rows="4" name="notes" maxlength="8000"></textarea></span></label>
+        <small class="wide" id="updated"></small>
+      </div>
+      <footer>
+        <p id="error" role="alert"></p>
+        <div class="row">
+          <button type="button" class="secondary" id="delete"><Trash2 size={16}/>Hapus</button>
+          <button type="submit" class="primary">Simpan</button>
+        </div>
+      </footer>
+    </form>
+    </div>
+  </dialog>
+</main>
+<script>
+  import "../scripts/tracker.js";
+</script>

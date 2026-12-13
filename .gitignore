@@ -3,6 +3,18 @@ __pycache__/
 
 # Dependencies
 node_modules/
+.astro/
+.vercel/
+dist/
+.work/
+.env*
+!.env.example
+.tracker/
+*.sqlite*
+*.xlsx*
+*.csv
+test-results/
+playwright-report/
 
 # Package manager lock files are tracked
 # package-lock.json, yarn.lock, pnpm-lock.yaml should be committed

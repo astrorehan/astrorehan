@@ -1,0 +1,47 @@
+---
+import ArrowRight from "@lucide/astro/icons/arrow-right";
+import ChevronLeft from "@lucide/astro/icons/chevron-left";
+import ChevronRight from "@lucide/astro/icons/chevron-right";
+import FileBadge from "@lucide/astro/icons/file-badge";
+import Trophy from "@lucide/astro/icons/trophy";
+import { WINNERS } from "../scripts/projects/content.js";
+---
+<section class="awards" aria-label="Award-winning projects" aria-roledescription="carousel">
+  <div class="award-stage">
+    <div aria-live="polite">
+      {WINNERS.map(({ slug, name, cover, summary, competition, track, award }, i) => (
+        <article id={`award-${slug}`} class="award-slide" data-slide={slug} hidden={i !== 0}>
+          <img class="award-cover" src={cover} fetchpriority={i === 0 ? "high" : "auto"} alt="" />
+          <div class="award-copy">
+            <p class="award-event">
+              <span><Trophy size={17} />{award.place}</span>
+              {competition} · {track}
+            </p>
+            <h2>{name}</h2>
+            <p class="award-summary">{summary}</p>
+            <div class="award-actions">
+              <a class="primary" href={`#/${slug}`} data-open={slug}>View project <ArrowRight size={18}/></a>
+              {award.proof && (
+                <a class="proof-link" href={award.proof.src} data-proof={slug}>
+                  <FileBadge size={17}/>{award.proof.label}
+                </a>
+              )}
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+    <div class="award-nav">
+      <button type="button" class="round" aria-label="Previous award" data-shift="-1"><ChevronLeft size={19}/></button>
+      <button type="button" class="round" aria-label="Next award" data-shift="1"><ChevronRight size={19}/></button>
+    </div>
+  </div>
+  <div class="award-list" role="group" aria-label="Choose an award">
+    {WINNERS.map(({ slug, name, cover, award }, i) => (
+      <button type="button" data-award={slug} aria-controls={`award-${slug}`} aria-pressed={i === 0}>
+        <img src={cover} alt="" width="72" height="50" />
+        <span><strong>{name}</strong><small>{award.place} · {award.event}</small></span>
+      </button>
+    ))}
+  </div>
+</section>

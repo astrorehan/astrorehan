@@ -1,0 +1,78 @@
+---
+import Layout from "../components/Layout.astro";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import Socials from "../components/Socials.astro";
+import Note from "../components/Note.astro";
+import Orrery from "../components/Orrery.astro";
+import ArrowRight from "@lucide/astro/icons/arrow-right";
+import ArrowDown from "@lucide/astro/icons/arrow-down";
+import ArrowUpRight from "@lucide/astro/icons/arrow-up-right";
+import Globe from "@lucide/astro/icons/globe";
+import Pause from "@lucide/astro/icons/pause";
+import Play from "@lucide/astro/icons/play";
+import "../styles/home.css";
+
+const tools = [
+  ["Languages", "TypeScript, Python, JavaScript, C++, Luau"],
+  ["Web", "Astro, Next.js, React, Node.js, Express, FastAPI, Tailwind CSS"],
+  ["Data & ML", "PostgreSQL, Supabase, pandas, NumPy, scikit-learn, XGBoost, ONNX"],
+  ["Maps", "MapLibre GL, Leaflet, OpenStreetMap, MODIS"],
+  ["Tools", "Git, Docker, Bun, Figma, Roblox Studio"],
+];
+---
+<Layout title="Portfolio" description="Muhammad Raihan Surya studies IT at Universitas Gadjah Mada in Yogyakarta. Explore his work in geospatial AI, web apps, and developer tools.">
+  <link slot="head" rel="preload" as="image" href="/sun.webp" fetchpriority="high" />
+  <div id="top"></div>
+  <Header />
+  <main id="main">
+    <section class="hero" aria-labelledby="name">
+      <Orrery />
+      <div class="wrap hero-body">
+        <div class="hero-copy">
+          <p class="eyebrow availability"><span></span>Open to work</p>
+          <h1 id="name">Raihan<br/><em>Surya</em><svg class="spark" viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M20 0C22 16 24 18 40 20C24 22 22 24 20 40C18 24 16 22 0 20C16 18 18 16 20 0Z"/></svg></h1>
+          <p class="bio">IT student at <strong>Universitas Gadjah Mada</strong>. I build geospatial AI, web apps, and developer tools.</p>
+          <div class="hero-actions">
+            <a class="primary" href="/projects">View projects <ArrowRight size={19}/></a>
+            <Socials />
+          </div>
+        </div>
+      </div>
+      <div class="wrap instrument-bar">
+        <div class="location"><Globe size={17}/> <span>Yogyakarta, ID</span><i></i><time id="localTime">WIB</time></div>
+        <a class="scroll" href="#about"><ArrowDown size={16}/> Scroll to explore</a>
+        <div class="controls">
+          <button id="audio" aria-pressed="false" aria-label="Ambient sound">
+            <span class="wave" aria-hidden="true">{[4,10,16,8,13,6,10].map((h,i) => <i style={`--h:${h}px; --i:${i}`}/>)}</span>
+            <span id="audio-state">Sound off</span>
+          </button>
+          <button id="motion" class="round" aria-label="Pause motion"><Pause size={14} fill="currentColor"/><Play size={14} fill="currentColor"/></button>
+        </div>
+      </div>
+    </section>
+    <section class="wrap lower about" id="about">
+      <div>
+        <h2>About <em>me</em></h2>
+        <p class="intro">I'm Muhammad Raihan Surya, an Information Technology student at Universitas Gadjah Mada in Yogyakarta, Indonesia.</p>
+        <p>I work with satellite images, weather records, and health data. I like turning those numbers into maps and forecasts that people can use.</p>
+        <p class="sun-note"><img src="/icon.svg" width="22" height="22" alt=""/>Surya means sun. That's where this sky comes from.</p>
+        <small>Solar imagery adapted from <a href="https://svs.gsfc.nasa.gov/11564/" target="_blank" rel="noopener">NASA / SDO</a>.</small>
+      </div>
+      <dl>{tools.map(([label, list]) => <div><dt>{label}</dt><dd>{list}</dd></div>)}</dl>
+    </section>
+    <section class="wrap lower contact" id="contact">
+      <div>
+        <h2>Let's <em>talk</em></h2>
+        <p>Have a project, an internship, or an idea to share? Send me a note.</p>
+        <a class="contact-mail" data-mail-user="mraihansurya" data-mail-domain="gmail.com" href="https://www.linkedin.com/in/muhammadraihansurya">Message me on LinkedIn</a>
+        <div class="hero-actions"><Socials/><a class="secondary" href="https://www.instagram.com/rehannsumatra/" target="_blank" rel="noopener">Instagram <ArrowUpRight size={16}/></a></div>
+      </div>
+      <Note />
+    </section>
+  </main>
+  <Footer />
+  <script>
+    import "../scripts/home.js";
+  </script>
+</Layout>

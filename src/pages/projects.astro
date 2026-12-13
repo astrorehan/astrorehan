@@ -1,0 +1,72 @@
+---
+import Layout from "../components/Layout.astro";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import Demos from "../components/Demos.astro";
+import ProjectAwards from "../components/ProjectAwards.astro";
+import ProjectSheet from "../components/ProjectSheet.astro";
+import ArrowUpRight from "@lucide/astro/icons/arrow-up-right";
+import Search from "@lucide/astro/icons/search";
+import Trophy from "@lucide/astro/icons/trophy";
+import { PROJECTS } from "../scripts/projects/content.js";
+import "../styles/projects.css";
+
+const filters = [
+  ["all", "All projects"],
+  ["competition", "Competitions"],
+  ["award", "Awards"],
+  ["demo", "Interactive demos"],
+];
+---
+<Layout title="Projects" description="Explore Raihan Surya’s competition projects and interactive demos, including ALUN, Pusaka BCH, PanenCerdas and PRAKIRA.">
+  <div id="top"></div>
+  <Header/>
+  <main id="main" class="wrap work">
+    <div class="archive-head">
+      <h1>Projects <sup>({PROJECTS.length})</sup></h1>
+      <a class="secondary" href="https://github.com/astrorehan?tab=repositories" target="_blank" rel="noopener">GitHub <ArrowUpRight size={18}/></a>
+    </div>
+    <ProjectAwards />
+    <section id="archive" aria-label="Project archive">
+      <div class="archive-tools">
+        <div class="archive-filters" role="group" aria-label="Filter projects">
+          {filters.map(([id, label]) => (
+            <button type="button" data-filter={id} aria-pressed={id === "all"}>
+              {label} <span>{PROJECTS.filter(p => id === "all" || p[id]).length}</span>
+            </button>
+          ))}
+        </div>
+        <label class="archive-search">
+          <Search size={17} aria-hidden="true"/>
+          <input id="project-search" type="search" aria-label="Search projects, events and technologies" placeholder="Search projects" />
+        </label>
+      </div>
+      <p class="visually-hidden" id="results" role="status"></p>
+      <div class="project-grid">
+        {PROJECTS.map(p => (
+          <article class="project-card" id={p.slug} data-project={p.slug}>
+            <div class="card-art">
+              <img src={p.cover} alt="" loading="lazy" decoding="async" />
+              {p.award && <span class="card-prize"><Trophy size={14}/>{p.award.place}</span>}
+            </div>
+            <p class="card-event">{p.competition ?? p.demo}{p.track && ` · ${p.track}`}</p>
+            <h2>
+              <a href={`#/${p.slug}`} data-open={p.slug}>{p.name} <ArrowUpRight size={23}/></a>
+            </h2>
+            <p class="card-summary">{p.summary}</p>
+          </article>
+        ))}
+      </div>
+      <div id="project-demos" hidden><Demos /></div>
+      <div id="no-projects" hidden>
+        <p>No projects match your search.</p>
+        <button type="button" class="secondary">Clear filters</button>
+      </div>
+    </section>
+  </main>
+  <Footer />
+  <ProjectSheet />
+  <script>
+    import "../scripts/projects/index.js";
+  </script>
+</Layout>
