@@ -18,6 +18,7 @@ export const privacy = {
 };
 const owner = () => getSecret("TRACKER_OWNER_KEY");
 const token = () => getSecret("TRACKER_MCP_TOKEN");
+const remoteToken = () => getSecret("TRACKER_REMOTE_TOKEN");
 const sheetsURL = () => getSecret("TRACKER_SHEETS_URL");
 const sheetsKey = () => getSecret("TRACKER_SHEETS_SECRET");
 const local = () => import.meta.env.DEV && !sheetsURL() && !sheetsKey();
@@ -73,6 +74,12 @@ export async function isOwner(cookies) {
 export function isAgent(request) {
   const auth = request.headers.get("authorization");
   return !request.headers.has("origin") && auth?.startsWith("Bearer ") && matches(auth.slice(7), token());
+}
+// Cloud clients such as Claude Duet use their own token, so it can be revoked separately.
+export function isRemoteAgent(request) {
+  const auth = request.headers.get("authorization");
+  return !!auth?.startsWith("Bearer ") && ![owner(), token(), sheetsKey()].includes(remoteToken()) &&
+    matches(auth.slice(7), remoteToken());
 }
 export function sameOrigin(request) {
   return request.headers.get("origin") === new URL(request.url).origin;
