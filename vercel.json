@@ -1,4 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "astro"
+  "framework": "astro",
+  "crons": [
+    {
+      "path": "/api/radar-cron",
+      "schedule": "0 22 * * *"
+    },
+    {
+      "path": "/api/radar-cron",
+      "schedule": "0 10 * * *"
+    }
+  ]
 }

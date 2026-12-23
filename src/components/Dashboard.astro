@@ -14,6 +14,8 @@ import Flag from "@lucide/astro/icons/flag";
 import ListFilter from "@lucide/astro/icons/list-filter";
 import CalendarRange from "@lucide/astro/icons/calendar-range";
 import FileSpreadsheet from "@lucide/astro/icons/file-spreadsheet";
+import RadarIcon from "@lucide/astro/icons/radar";
+import Radar from "./Radar.astro";
 import { statuses } from "../tracker/fields.mjs";
 const options = Object.entries(statuses);
 const links = [
@@ -29,8 +31,12 @@ const links = [
       <span id="soon-title"></span><strong id="soon-time"></strong>
       <ArrowUpRight size={15} />
     </button></div>
+    <div class="tabs" role="tablist" aria-label="Bagian tracker">
+      <button type="button" role="tab" id="tab-calendar" aria-controls="calendar" aria-selected="true"><CalendarRange size={16}/>Kalender</button>
+      <button type="button" role="tab" id="tab-radar" aria-controls="radar" aria-selected="false" tabindex="-1"><RadarIcon size={16}/>Radar<span id="radar-new"></span></button>
+    </div>
   </div>
-  <section class="calendar" aria-label="Kalender lomba">
+  <section class="calendar" id="calendar" role="tabpanel" aria-label="Kalender lomba">
     <div class="toolbar row">
       <div class="period-controls row">
         <button type="button" class="jump" id="jump" aria-label="Pilih tanggal" aria-haspopup="dialog"><strong id="period"></strong><ChevronDown size={16}/></button>
@@ -46,6 +52,8 @@ const links = [
           <ListFilter size={16}/>
           <select id="filter" aria-label="Filter status">
             <option value="">Semua status</option>
+            <option value="open">Belum terkirim</option>
+            <option value="follow">Perlu tindak lanjut</option>
             {options.map(([key, value]) => <option value={key}>{value}</option>)}
           </select>
           <ChevronDown size={14}/>
@@ -77,15 +85,17 @@ const links = [
     </div>
   </section>
   <p id="notice" role="status"></p>
+  <Radar />
 
-  <dialog id="editor" aria-labelledby="form-title">
+  <dialog id="editor" class="drawer" aria-labelledby="form-title">
     <div class="editor-scroll">
-    <form id="entry">
+    <form id="entry" class="entry">
       <header class="row">
         <h2 id="form-title">Tambah lomba</h2>
         <button type="button" id="close" class="action" aria-label="Tutup"><X size={18}/></button>
       </header>
       <div class="editor-body">
+        <p id="follow" class="wide" hidden></p>
         <label class="wide">Nama lomba<input name="name" required maxlength="240" autocomplete="off" /></label>
         <label>Penyelenggara<input name="organizer" maxlength="240" /></label>
         <div class="status-field"><span>Status</span><select id="status" name="status" aria-label="Status">{options.map(([key, value]) => <option value={key}>{value}</option>)}</select></div>

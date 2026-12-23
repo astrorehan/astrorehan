@@ -1,0 +1,124 @@
+---
+import ArrowDownUp from "@lucide/astro/icons/arrow-down-up";
+import ArrowUpRight from "@lucide/astro/icons/arrow-up-right";
+import Bookmark from "@lucide/astro/icons/bookmark";
+import CalendarDays from "@lucide/astro/icons/calendar-days";
+import ChevronDown from "@lucide/astro/icons/chevron-down";
+import Inbox from "@lucide/astro/icons/inbox";
+import Layers from "@lucide/astro/icons/layers";
+import Link from "@lucide/astro/icons/link";
+import Plus from "@lucide/astro/icons/plus";
+import RefreshCw from "@lucide/astro/icons/refresh-cw";
+import Search from "@lucide/astro/icons/search";
+import X from "@lucide/astro/icons/x";
+import { scanned, sources } from "../radar/fields.mjs";
+
+const views = [["open","Masih bisa dipilih"],["new","Belum ditinjau"],["saved","Disimpan"],["dismissed","Dilewati"],["added","Sudah di tracker"],["all","Semua"]];
+const sorts = [["score","Paling cocok"],["deadline","Tenggat terdekat"],["newest","Terbaru ditemukan"]];
+const quick = [["online","Online"],["solo","Bisa sendiri"],["indonesia","Terbuka untuk Indonesia"],["cash","Hadiah tunai"]];
+---
+<section class="radar" id="radar" role="tabpanel" aria-labelledby="tab-radar" hidden>
+  <div class="radar-bar">
+    <label class="search"><Search size={17}/><input type="search" id="radar-query" aria-label="Cari di Radar" placeholder="Cari di Radar…"/></label>
+    <div class="select">
+      <Inbox size={16}/>
+      <select id="radar-view" aria-label="Tampilkan">{views.map(([key, value]) => <option value={key}>{value}</option>)}</select>
+      <ChevronDown size={14}/>
+    </div>
+    <div class="select">
+      <Layers size={16}/>
+      <select id="radar-source" aria-label="Sumber">
+        <option value="">Semua sumber</option>
+        {[...scanned, "manual"].map(key => <option value={key}>{sources[key].label}</option>)}
+      </select>
+      <ChevronDown size={14}/>
+    </div>
+    <div class="select">
+      <ArrowDownUp size={16}/>
+      <select id="radar-sort" aria-label="Urutkan">{sorts.map(([key, value]) => <option value={key}>{value}</option>)}</select>
+      <ChevronDown size={14}/>
+    </div>
+    <button type="button" id="radar-add" class="action" aria-expanded="false" aria-controls="radar-link"><Link size={16}/>Tambah tautan</button>
+    <button type="button" id="radar-scan" class="primary"><RefreshCw size={16}/><span>Pindai sekarang</span></button>
+  </div>
+
+  <form id="radar-link" class="radar-link" hidden>
+    <label>Tautan lomba<input type="url" name="find-url" required maxlength="2048" pattern="https?://.+" placeholder="https://" autocomplete="off"/></label>
+    <label>Nama lomba (opsional)<input name="find-name" maxlength="240" autocomplete="off"/></label>
+    <label>Tenggat (opsional)<input type="date" name="find-deadline"/></label>
+    <button class="primary">Masukkan ke Radar</button>
+    <p class="radar-error" role="alert"></p>
+  </form>
+
+  <div class="radar-quick">
+    {quick.map(([key, value]) => <button type="button" data-quick={key} aria-pressed="false">{value}</button>)}
+    <span id="radar-count" role="status"></span>
+  </div>
+
+  <div id="radar-list" aria-busy="true"></div>
+  <div id="radar-empty" hidden><p></p><button type="button" class="action" id="radar-reset">Hapus filter</button></div>
+  <button type="button" class="action" id="radar-more" hidden></button>
+
+  <details class="radar-sources">
+    <summary><span id="radar-state">Memuat Radar…</span><span class="radar-toggle">Sumber data <ChevronDown size={14}/></span></summary>
+    <ul id="radar-status"></ul>
+  </details>
+</section>
+<p id="radar-notice" role="status"></p>
+
+<template id="radar-row">
+  <article class="find">
+    <div class="find-main">
+      <button type="button" class="find-open"></button>
+      <small class="find-meta"></small>
+      <p class="find-summary"></p>
+    </div>
+    <div class="find-fit"><span class="fit"></span><span class="marks"></span></div>
+    <div class="find-date"><strong></strong><small></small></div>
+    <div class="find-prize"><span></span><small></small></div>
+    <div class="find-actions">
+      <button type="button" class="action" data-review="saved" title="Simpan untuk nanti"><Bookmark size={16}/></button>
+      <button type="button" class="action" data-review="dismissed" title="Lewati"><X size={16}/></button>
+    </div>
+  </article>
+</template>
+
+<dialog id="radar-detail" class="drawer" aria-labelledby="radar-title">
+  <div class="editor-scroll">
+    <article class="entry">
+      <header class="row">
+        <h2 id="radar-title"></h2>
+        <button type="button" id="radar-close" class="action" aria-label="Tutup"><X size={18}/></button>
+      </header>
+      <div class="radar-body">
+        <p class="radar-head"><span class="fit"></span><span id="radar-organizer"></span><a id="radar-open" target="_blank" rel="noreferrer noopener">Buka halaman <ArrowUpRight size={15}/></a></p>
+        <p id="radar-summary"></p>
+        <ul id="radar-reasons" class="marks"></ul>
+        <h3><CalendarDays size={17}/>Jadwal · WIB</h3>
+        <dl id="radar-dates"></dl>
+        <h3>Hadiah</h3>
+        <dl id="radar-prize"></dl>
+        <h3>Kelayakan dan aturan</h3>
+        <dl id="radar-rules"></dl>
+        <div data-part="requirements"><h3>Syarat pengiriman</h3><ul class="plain-list"></ul></div>
+        <div data-part="uncertain"><h3>Perlu dicek</h3><ul class="plain-list"></ul></div>
+        <h3>Bukti</h3>
+        <ul id="radar-evidence"></ul>
+        <p class="radar-checked"><small id="radar-checked"></small><button type="button" class="secondary" id="radar-read"><RefreshCw size={14}/>Baca ulang</button></p>
+        <label class="radar-note">Catatan<textarea id="radar-note" rows="3" maxlength="2000"></textarea></label>
+      </div>
+      <footer>
+        <p id="radar-error" class="radar-error" role="alert"></p>
+        <label id="radar-deadline" hidden>Tanggal tenggat (WIB)<input type="date"/></label>
+        <div class="row">
+          <button type="button" class="secondary" data-review="dismissed">Lewati</button>
+          <button type="button" class="secondary" data-review="saved">Simpan untuk nanti</button>
+          <button type="button" class="primary" id="radar-track"><Plus size={17}/><span>Tambah ke tracker</span></button>
+        </div>
+      </footer>
+    </article>
+  </div>
+</dialog>
+<script>
+  import "../scripts/radar.js";
+</script>

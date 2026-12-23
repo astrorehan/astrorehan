@@ -144,7 +144,7 @@
 #soon-time { font-weight: 620; white-space: nowrap; }
 #soon-time::before { content: "·"; margin-right: 7px; color: #a29481; }
 #soon:hover #soon-title { text-decoration: underline; text-underline-offset: 3px; }
-.calendar {
+.calendar,.radar {
   background: var(--paper);
   border: 1px solid #fffcf1;
   border-radius: 22px;
@@ -157,11 +157,11 @@
 .search,.select,.jump { position: relative; }
 .search svg,.select svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #766451; pointer-events: none; }
 .select svg:last-child { right: 11px; left: auto; }
-.search #query,.toolbar .select :is(select,.pick) { height: 40px; padding-left: 36px; font-size: 13px; }
+.tracker .search input,:is(.toolbar,.radar-bar) .select :is(select,.pick) { height: 40px; padding-left: 36px; font-size: 13px; }
 .search #query { width: clamp(148px,14vw,225px); }
-.toolbar .select :is(select,.pick) { appearance: none; padding-right: 31px; font-weight: 515; }
+:is(.toolbar,.radar-bar) .select :is(select,.pick) { appearance: none; padding-right: 31px; font-weight: 515; }
 @media (min-width: 701px) {
-  #filter-button,.select:has(#filter) { width: 158px; }
+  #filter-button,.select:has(#filter) { width: 172px; }
   #range-button,.select:has(#range) { width: 113px; }
 }
 .jump { gap: 7px; justify-content: space-between; color: #765e49; width: 238px; height: 42px; text-align: left; }
@@ -299,11 +299,11 @@
 .sample { width: 22px; height: 10px; border-radius: 3px; background: linear-gradient(90deg,#ffe4bc,#ffae50); border: 1px solid #eda560; }
 #empty { padding: 50px 18px; text-align: center; color: var(--ink-2); }
 .scroll-frame:has([aria-busy=true]) + #empty { background: radial-gradient(ellipse at 50% 100%,#ffdf983b,transparent 70%); }
-#notice { margin-top: 16px; }
+#notice:not(:empty) { margin-top: 16px; }
 
 /* Entry drawer */
-body:has(#editor[open]) { overflow: hidden; }
-#editor {
+body:has(.drawer[open]) { overflow: hidden; }
+.drawer {
   margin: auto 0 auto auto;
   width: min(100vw,595px);
   max-width: none;
@@ -321,15 +321,15 @@ body:has(#editor[open]) { overflow: hidden; }
   overscroll-behavior: contain;
   scroll-padding-block: 90px;
 }
-#editor[open] { animation: slide-in .28s var(--ease-out); }
+.drawer[open] { animation: slide-in .28s var(--ease-out); }
 @keyframes slide-in { from { transform: translateX(6%); opacity: .55; } }
-#editor::backdrop { background: #38231161; backdrop-filter: blur(4px); }
-#entry > :is(header,footer) { position: sticky; z-index: 2; background: var(--paper); padding: 16px 26px; }
-#entry header { top: 0; justify-content: space-between; border-bottom: 1px solid var(--line); background: linear-gradient(90deg,#fff9ec 35%,transparent 93%),url('/daybreak.webp') right 45% / cover; }
-#entry h2 { font-weight: 540; letter-spacing: -.04em; font-size: 25px; }
-#entry footer { bottom: 0; border-top: 1px solid var(--line); }
-#entry .primary { margin-left: auto; }
-#entry #delete { color: var(--error); }
+.drawer::backdrop { background: #38231161; backdrop-filter: blur(4px); }
+.entry > :is(header,footer) { position: sticky; z-index: 2; background: var(--paper); padding: 16px 26px; }
+.entry header { top: 0; justify-content: space-between; border-bottom: 1px solid var(--line); background: linear-gradient(90deg,#fff9ec 35%,transparent 93%),url('/daybreak.webp') right 45% / cover; }
+.entry h2 { font-weight: 540; letter-spacing: -.04em; font-size: 25px; }
+.entry footer { bottom: 0; border-top: 1px solid var(--line); }
+.entry .primary { margin-left: auto; }
+.entry #delete { color: var(--error); }
 #error:not(:empty) { margin-bottom: 10px; }
 .editor-body { padding: 20px 26px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: end; gap: 15px; }
 .editor-body h3 { margin-top: 8px; font-size: 16px; font-weight: 590; color: var(--sun); border-top: 1px solid var(--line); padding-top: 19px; }
@@ -407,7 +407,7 @@ body:has(#editor[open]) { overflow: hidden; }
   .legend #reload { margin-left: auto; }
   .editor-body { grid-template-columns: 100%; }
   .tracker .editor-body :is(input,textarea,select) { font-size: 16px; }
-  #entry > :is(header,footer,.editor-body) { padding-inline: 16px; }
+  .entry > :is(header,footer,.editor-body) { padding-inline: 16px; }
 }
 @media (max-width: 435px) {
   .jump strong { font-size: 14px; }

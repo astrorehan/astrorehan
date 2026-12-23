@@ -3,7 +3,8 @@ import vercel from "@astrojs/vercel";
 
 export default defineConfig({
   site: "https://astro.ai.id",
-  adapter: vercel(),
+  // A Radar scan reads many sources in one request.
+  adapter: vercel({ maxDuration: 300 }),
   devToolbar: { enabled: false },
   vite: {
     server: {

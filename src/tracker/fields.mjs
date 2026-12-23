@@ -35,3 +35,38 @@ export function countdown(row, now = wibNow()) {
   if (remaining <= 0) return "Tenggat lewat";
   return remaining < 60 ? remaining + " menit lagi" : Math.floor(remaining / 60) + " jam lagi";
 }
+
+const hosts = {
+  "devpost.com": "Devpost", "dorahacks.io": "DoraHacks", "taikai.network": "TAIKAI", "hackquest.io": "HackQuest", "superteam.fun": "Superteam",
+  "devfolio.co": "Devfolio", "luma.com": "Luma", "lu.ma": "Luma", "kaggle.com": "Kaggle", "hackster.io": "Hackster", "mlh.io": "MLH",
+};
+// The platform comes from the links, so the spreadsheet needs no new column.
+export function platform(row) {
+  for (const link of [row.url, row.submitUrl, row.rulesUrl]) {
+    if (!URL.canParse(link)) continue;
+    const host = new URL(link).hostname;
+    const found = Object.keys(hosts).find(name => host === name || host.endsWith("." + name));
+    if (found) return hosts[found];
+  }
+  return "";
+}
+
+// The next action for the owner, or an empty text.
+export function followUp(row, now = wibNow()) {
+  const today = now.slice(0, 10);
+  if (pending(row)) {
+    if (row.deadline + "T" + (row.time || "23:59") < now) return "Tenggat lewat. Perbarui status.";
+    if (!row.time && daysBetween(today, row.deadline) <= 7) return "Pastikan jam tenggat.";
+    return "";
+  }
+  if (["sent", "waiting"].includes(row.status)) {
+    if (row.announcement && row.announcement < today) return "Cek hasil pengumuman.";
+    if (!row.submittedAt) return "Catat waktu pengiriman.";
+    if (!row.proofUrl) return "Tambahkan bukti pengiriman.";
+  }
+  return "";
+}
+
+export function searchable(row) {
+  return [row.name, row.organizer, row.project, platform(row)].join(" ").toLowerCase();
+}

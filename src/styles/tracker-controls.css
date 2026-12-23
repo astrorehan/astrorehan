@@ -32,7 +32,7 @@
 .scroll-pill.down:is(:hover,:active)::after { inset: 0 3px; }
 .scroll-pill.across:is(:hover,:active)::after { inset: 3px 0; }
 .scroll-pill:is(:hover,:active)::after { background: #c2511d; }
-body:has(#editor[open]) > .page-pill { visibility: hidden; }
+body:has(.drawer[open]) > .page-pill { visibility: hidden; }
 
 /* The native select still owns the submitted value. */
 .select { min-width: 0; }

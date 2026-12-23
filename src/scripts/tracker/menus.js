@@ -1,4 +1,4 @@
-import { shift, wibNow } from "../../tracker/fields.mjs";
+import { shift, statuses, wibNow } from "../../tracker/fields.mjs";
 import { scrollPills } from "./scroll.js";
 
 function node(tag, cls, text) {
@@ -68,7 +68,7 @@ export function dropdown(select) {
     const item = node("div","choice",option.text);
     item.id = select.id + "-choice-" + index;
     item.setAttribute("role","option");
-    if (select.id !== "range" && option.value) item.dataset.status = option.value;
+    if (Object.hasOwn(statuses,option.value)) item.dataset.status = option.value;
     item.onclick = () => choose(index);
     item.onpointermove = () => highlight(index,false);
     list.append(item);

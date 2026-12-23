@@ -1,5 +1,5 @@
 import { isOwner, isAgent, sameOrigin, privacy, store } from "../../tracker/access.js";
-import { create, update, identity } from "../../tracker/schema.mjs";
+import { create, update, identity, duplicate } from "../../tracker/schema.mjs";
 
 export const prerender = false;
 const reply = (body, status = 200) => Response.json(body, { status, headers: privacy });
@@ -24,7 +24,11 @@ export async function ALL({ request, cookies }) {
     if (raw.length > 65_536) return error("Data terlalu besar.", 413);
     const data = schema.parse(JSON.parse(raw));
     const source = agent ? "mcp" : "owner";
-    if (method === "POST") return reply(await db.save(data, source), 201);
+    if (method === "POST") {
+      const same = agent && duplicate(data, await db.list());
+      if (same) return reply({ error: "Lomba ini sudah ada. Gunakan update_competition.", id: same.id }, 409);
+      return reply(await db.save(data, source), 201);
+    }
     const result = method === "PATCH" ? await db.change(data, source) : await db.remove(data);
     if (!result) return error("Data berubah. Muat ulang dan periksa versi terbaru.", 409);
     return reply(method === "PATCH" ? result : { ok: true });

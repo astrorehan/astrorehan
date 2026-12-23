@@ -1,4 +1,4 @@
-import { statuses, pending, wibNow, shift, daysBetween, countdown } from "../tracker/fields.mjs";
+import { statuses, pending, wibNow, shift, daysBetween, countdown, followUp, searchable } from "../tracker/fields.mjs";
 import { dateMenu, dropdown } from "./tracker/menus.js";
 import { scrollPills } from "./tracker/scroll.js";
 
@@ -57,7 +57,8 @@ function render(effect = "") {
   const filter = $("#filter").value;
   const query = $("#query").value.trim().toLowerCase();
   const visible = rows.filter(r =>
-    (!filter || r.status === filter) && [r.name,r.organizer,r.project].join(" ").toLowerCase().includes(query)
+    (!filter || r.status === filter || (filter === "open" && pending(r)) || (filter === "follow" && followUp(r,now))) &&
+    searchable(r).includes(query)
   );
   $("#wib-date").textContent = format(current,{weekday:"long"}) + ", " + long(current) + " · WIB";
   const sameMonth = start.slice(0,7) === end.slice(0,7);
@@ -115,6 +116,7 @@ function render(effect = "") {
     name.title = row.name;
     const status = track.classList.contains("overdue") ? "Tenggat lewat" : statuses[row.status];
     name.append(label,element("small","tag",status),element("small","due", short(row.deadline) + (row.time ? " · " + row.time : " · jam belum pasti")));
+    if (filter === "follow") name.append(element("small","follow",followUp(row,now)));
     name.onclick = () => openEditor(row);
     const lane = element("div", "lane");
     const from = daysBetween(start, row.start || row.deadline);
@@ -193,6 +195,8 @@ function openEditor(row, deadline = today()) {
   $("#form-title").textContent = row ? "Detail lomba" : "Tambah lomba";
   $("#error").textContent = "";
   $("#delete").hidden = !row;
+  $("#follow").textContent = row ? followUp(row) : "";
+  $("#follow").hidden = !$("#follow").textContent;
   const source = { mcp:"Agen MCP", owner:"Pemilik", csv:"Impor CSV", migration:"Migrasi lokal" };
   $("#updated").textContent = row ? source[row.updatedBy] + " · " +
     new Date(row.updatedAt).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"}) + " WIB" : "";
@@ -222,7 +226,7 @@ function display({ rows: items, kind, age }) {
   const initial = !loaded;
   loaded = true;
   lastSync = Date.now() - age;
-  $("#storage").textContent = kind === "sheets" ? "Google Sheets" : "Spreadsheet lokal";
+  $("#storage").textContent = { supabase: "Supabase", sheets: "Google Sheets" }[kind] ?? "Spreadsheet lokal";
   $("#synced").textContent = wibNow(lastSync).slice(11);
   $("#synced").dateTime = new Date(lastSync).toISOString();
   $("#synced").title = "Terakhir diperiksa pada " + $("#synced").textContent + " WIB";
@@ -339,6 +343,24 @@ function init() {
   editor.addEventListener("close",refresh);
   if (updates) updates.onmessage = () => { lastSync = 0; refresh(); };
   setInterval(refresh,20000);
+  // The Radar tab adds a row and can open it here.
+  document.addEventListener("tracker:added", event => {
+    ++loadId;
+    $("#reload").disabled = false;
+    $(".scroller").setAttribute("aria-busy","false");
+    rows = sorted([...rows.filter(row => row.id !== event.detail.row.id),event.detail.row]);
+    render();
+    updates?.postMessage("changed");
+    if (!loaded) load();
+  });
+  document.addEventListener("tracker:open", async event => {
+    const find = () => rows.find(row => row.id === event.detail.id);
+    if (!find()) await load();
+    const row = find();
+    if (!row) return;
+    navigate(shift(row.deadline,-2));
+    openEditor(row);
+  });
   const cached = $("#dashboard").dataset.snapshot;
   if (cached) {
     display(JSON.parse(cached));

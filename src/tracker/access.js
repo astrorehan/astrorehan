@@ -2,6 +2,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { getSecret } from "astro:env/server";
 import { createStore } from "./store.mjs";
 import { sheetsStore } from "./sheets.mjs";
+import { supabase, supabaseStore } from "./supabase.mjs";
 import { withSnapshots } from "./cache.mjs";
 
 const name = import.meta.env.PROD ? "__Host-tracker" : "tracker";
@@ -21,16 +22,29 @@ const token = () => getSecret("TRACKER_MCP_TOKEN");
 const remoteToken = () => getSecret("TRACKER_REMOTE_TOKEN");
 const sheetsURL = () => getSecret("TRACKER_SHEETS_URL");
 const sheetsKey = () => getSecret("TRACKER_SHEETS_SECRET");
-const local = () => import.meta.env.DEV && !sheetsURL() && !sheetsKey();
-export const configured = () => !!(owner()?.length >= 32 && owner() !== token() &&
-  (local() || (sheetsURL() && sheetsKey()?.length >= 32 && ![owner(), token()].includes(sheetsKey()))));
+const databaseURL = () => getSecret("TRACKER_SUPABASE_URL");
+const databaseKey = () => getSecret("TRACKER_SUPABASE_SECRET");
+// Supabase comes first. Without it, the server uses Sheets, or a local workbook in development.
+const remote = () => databaseURL() || databaseKey() ? [databaseURL(), databaseKey()] : [sheetsURL(), sheetsKey()];
+const local = () => import.meta.env.DEV && !remote().some(Boolean);
+export const configured = () => {
+  const [url, key] = remote();
+  return !!(owner()?.length >= 32 && owner() !== token() &&
+    (local() || (url && key?.length >= 32 && ![owner(), token()].includes(key))));
+};
+let database;
+export function useDatabase() {
+  if (!databaseURL() && !databaseKey()) return null;
+  return database ??= supabase(databaseURL(), getSecret("TRACKER_SUPABASE_KEY"), databaseKey());
+}
 
 async function connect() {
   if (import.meta.env.DEV && local()) {
     const { workbookStore } = await import("./local.mjs");
     return workbookStore(getSecret("TRACKER_LOCAL_DIR"));
   }
-  const db = sheetsStore(sheetsURL(), sheetsKey());
+  const call = useDatabase();
+  const db = call ? supabaseStore(call) : sheetsStore(sheetsURL(), sheetsKey());
   if (import.meta.env.DEV) {
     const { localSessions } = await import("./sessions.mjs");
     return { ...db, ...localSessions(getSecret("TRACKER_LOCAL_DIR")) };
@@ -50,7 +64,7 @@ function matches(candidate, secret) {
   const b = Buffer.from(secret);
   return a.length === b.length && timingSafeEqual(a,b);
 }
-const digest = session => createHmac("sha256", owner()).update(sheetsURL() || "xlsx").update(session).digest("hex");
+const digest = session => createHmac("sha256", owner()).update(remote()[0] || "xlsx").update(session).digest("hex");
 
 export async function login(cookies, key) {
   if (!matches(key, owner())) return false;
@@ -78,8 +92,12 @@ export function isAgent(request) {
 // Cloud clients such as Claude Duet use their own token, so it can be revoked separately.
 export function isRemoteAgent(request) {
   const auth = request.headers.get("authorization");
-  return !!auth?.startsWith("Bearer ") && ![owner(), token(), sheetsKey()].includes(remoteToken()) &&
+  return !!auth?.startsWith("Bearer ") && ![owner(), token(), sheetsKey(), databaseKey()].includes(remoteToken()) &&
     matches(auth.slice(7), remoteToken());
+}
+export function isCron(request) {
+  const auth = request.headers.get("authorization");
+  return !!auth?.startsWith("Bearer ") && matches(auth.slice(7), getSecret("CRON_SECRET"));
 }
 export function sameOrigin(request) {
   return request.headers.get("origin") === new URL(request.url).origin;

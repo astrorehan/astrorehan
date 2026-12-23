@@ -34,3 +34,9 @@ export const defaults = Object.fromEntries(Object.keys(fields.shape).map(key => 
 export const competition = fields.refine(row => !row.start || row.start <= row.deadline, {
   message: "Tanggal mulai melewati tenggat.", path: ["start"],
 });
+
+// One event can have several entries for different projects. Only an exact repeat is a duplicate.
+const plain = value => String(value ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+export function duplicate(data, rows) {
+  return rows.find(row => plain(row.name) === plain(data.name) && row.deadline === data.deadline && plain(row.project) === plain(data.project));
+}

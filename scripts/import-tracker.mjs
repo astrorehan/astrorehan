@@ -3,11 +3,17 @@ import { parse } from "csv-parse/sync";
 import { workbookStore } from "../src/tracker/local.mjs";
 import { createStore, cells } from "../src/tracker/store.mjs";
 import { sheetsStore } from "../src/tracker/sheets.mjs";
+import { supabase, supabaseStore } from "../src/tracker/supabase.mjs";
 import { competition, defaults } from "../src/tracker/schema.mjs";
 import { statuses } from "../src/tracker/fields.mjs";
 
 const [, , path, target] = process.argv;
-if (!path || (target && target !== "--sheets")) throw new Error("npm run tracker:import -- <file.csv> [--sheets]");
+const { env } = process;
+const targets = {
+  "--supabase": () => supabaseStore(supabase(env.TRACKER_SUPABASE_URL, env.TRACKER_SUPABASE_KEY, env.TRACKER_SUPABASE_SECRET)),
+  "--sheets": () => sheetsStore(env.TRACKER_SHEETS_URL, env.TRACKER_SHEETS_SECRET),
+};
+if (!path || (target && !targets[target])) throw new Error("npm run tracker:import -- <file.csv> [--supabase | --sheets]");
 const months = "Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des".toLowerCase().split(" ");
 const statusCodes = new Map(Object.entries(statuses).map(([k,v]) => [v,k]));
 statusCodes.set("Belum ikut (masih opsi)", "option");
@@ -20,7 +26,7 @@ function iso(value) {
   return "";
 }
 async function fromLocal() {
-  if (target !== "--sheets") throw new Error("Tujuan migrasi harus Google Sheets.");
+  if (!target) throw new Error("Pilih tujuan: --supabase atau --sheets.");
   const local = await workbookStore(process.env.TRACKER_LOCAL_DIR);
   try {
     return await local.list();
@@ -47,7 +53,7 @@ const items = path === "--local" ? await fromLocal() : parse(readFileSync(path),
   });
 
 const store = createStore(target
-  ? sheetsStore(process.env.TRACKER_SHEETS_URL, process.env.TRACKER_SHEETS_SECRET)
+  ? targets[target]()
   : await workbookStore(process.env.TRACKER_LOCAL_DIR));
 try {
   const key = r => r.name.toLowerCase() + "|" + r.deadline;
@@ -65,7 +71,7 @@ try {
   if (added.length) {
     const saved = new Map((await store.list()).map(row => [row.id,row.version]));
     if (added.some(row => saved.get(row.id) !== row.version)) {
-      throw new Error("Data tujuan berbeda setelah impor. Periksa tab Tracker.");
+      throw new Error("Data tujuan berbeda setelah impor. Periksa data di sana.");
     }
   }
   console.log(added.length + " lomba ditambahkan dan diverifikasi. " + (items.length - added.length) + " duplikat dilewati.");

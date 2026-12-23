@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { resolve } from "node:path";
-import { wibNow } from "../src/tracker/fields.mjs";
+import { shift, wibNow } from "../src/tracker/fields.mjs";
 import { PROJECTS } from "../src/scripts/projects/content.js";
 
 test("portfolio, project interactions, deep links and contact validation", async ({page}) => {
@@ -156,7 +156,8 @@ test("owner login, horizontal calendar, MCP input, conflicts and logout", async 
   await client.connect(transport);
   try {
     const names = (await client.listTools()).tools.map(t => t.name).sort();
-    expect(names).toEqual(["create_competition","list_competitions","update_competition"]);
+    expect(names).toEqual(["add_radar_to_tracker","analyze_radar_candidate","create_competition","get_radar_candidate","list_competitions",
+      "radar_status","review_radar_candidate","scan_radar","search_radar","submit_radar_candidate","update_competition"]);
     const call = (name,args) => client.callTool({name,arguments:args});
     const created = await call("create_competition",{name:"Demo MCP",deadline:wibNow().slice(0,10),rules:"PDF"});
     expect(created.isError).toBeFalsy();
@@ -274,4 +275,133 @@ test("automatic refresh shows agent edits and leaves an open draft intact", asyn
   const refresh = page.waitForResponse(r => r.url().endsWith("/api/competitions"));
   await page.clock.fastForward(21000);
   expect((await refresh).status()).toBe(200);
+});
+
+test("Radar: agent input, review, safe text and one tracker row per event", async ({ page,request,baseURL }) => {
+  const path = "/api/radar";
+  const today = wibNow().slice(0,10);
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  expect((await request.get(path)).status()).toBe(401);
+  expect((await request.post(path,{data:{action:"scan"}})).status()).toBe(401);
+  expect((await request.get("/api/radar-cron")).status()).toBe(401);
+  expect((await request.post("/mcp",{data:{}})).status()).toBe(401);
+  const client = new Client({name:"check",version:"1.0"});
+  await client.connect(new StdioClientTransport({
+    command:process.execPath, args:[resolve("mcp/server.mjs")],
+    env:{TRACKER_ORIGIN:baseURL,TRACKER_MCP_TOKEN:process.env.TEST_AGENT},
+  }));
+  const call = async (name,args = {}) => {
+    const result = await client.callTool({name,arguments:args});
+    return { isError:!!result.isError, ...JSON.parse(result.content[0].text) };
+  };
+  try {
+    const base = { read:false, mode:"online", solo:{value:"yes",note:"Tim 1 sampai 4"}, indonesia:{value:"yes",note:"Seluruh dunia"} };
+    const first = await call("submit_radar_candidate",{ ...base, url:"https://example.org/lomba/satu", name:"Lomba <img src=x onerror=alert(1)>",
+      summary:"<b>Teks sumber</b>", deadline:{date:shift(today,20),time:"10:00"}, prize:{text:"$500",cash:"yes"},
+      evidence:[{label:"Aturan",url:"https://example.org/lomba/satu/aturan",quote:"Solo boleh"}] });
+    expect(first.created).toBe(true);
+    expect((await call("submit_radar_candidate",{ ...base, url:"https://example.org/lomba/satu?utm_source=x" })).created).toBe(false);
+    expect((await call("submit_radar_candidate",{ ...base, url:"https://example.org/lomba/dua", name:"Lomba Tanpa Tenggat" })).created).toBe(true);
+    expect((await call("submit_radar_candidate",{ url:"javascript:alert(1)", name:"x" }).catch(() => ({isError:true}))).isError).toBe(true);
+    expect((await call("search_radar",{solo:true,indonesia:true})).total).toBe(2);
+    expect((await call("radar_status")).ai.ready).toBe(false);
+    expect((await call("scan_radar",{query:"hackathon AI"})).isError).toBe(true);
+
+    await page.goto("/tracker#radar");
+    await page.fill("#key",process.env.TEST_OWNER);
+    await page.locator(".login .primary").click();
+    await expect(page.locator("#dashboard")).toBeVisible();
+    await page.locator("#tab-radar").click();
+    await expect(page).toHaveURL(/#radar$/);
+    await expect(page.locator("#calendar")).toBeHidden();
+    await expect(page.locator(".find")).toHaveCount(2);
+    await expect(page.locator(".find img,.find b")).toHaveCount(0);
+    const api = page.context().request;
+    expect((await api.post(path,{headers:{origin:"https://example.org"},data:{action:"status"}})).status()).toBe(403);
+
+    await page.locator('[data-quick="cash"]').click();
+    await expect(page.locator(".find")).toHaveCount(1);
+    await page.locator('[data-quick="cash"]').click();
+    await page.locator("#radar-query").fill("zzzz");
+    await page.getByRole("button",{name:"Hapus filter"}).click();
+    await expect(page.locator(".find")).toHaveCount(2);
+    for (const width of [1440,1221,900,768,390,320]) {
+      await page.setViewportSize({width,height:840});
+      expect(await page.evaluate(() => document.documentElement.scrollWidth),String(width)).toBe(width);
+      for (const part of [".radar-bar",".radar-quick",".find >> nth=0"]) {
+        expect(await page.locator(part).evaluate(e => e.scrollWidth - e.clientWidth),part + " " + width).toBeLessThanOrEqual(0);
+      }
+    }
+
+    const second = page.locator(".find").filter({hasText:"Lomba Tanpa Tenggat"});
+    await second.getByRole("button",{name:/^Lewati/}).click();
+    await expect(page.locator(".find")).toHaveCount(1);
+    await page.getByRole("button",{name:"Urungkan"}).click();
+    await expect(page.locator(".find")).toHaveCount(2);
+
+    await second.locator(".find-open").click();
+    await expect(page.locator("#radar-detail")).toBeVisible();
+    await page.locator("#radar-track").click();
+    await expect(page.locator("#radar-error")).toHaveText("Isi tanggal tenggat dahulu.");
+    await page.locator("#radar-deadline input").fill(shift(today,9));
+    await page.locator("#radar-track").click();
+    await expect(page.locator("#radar-detail")).toBeHidden();
+    await expect(page.locator(".find")).toHaveCount(1);
+
+    await page.locator(".find-open").click();
+    await expect(page.locator("#radar-evidence")).toContainText("Solo boleh");
+    await page.locator("#radar-note").fill("Cek tim");
+    await page.locator("#radar-track").click();
+    await expect(page.locator("#radar-detail")).toBeHidden();
+    expect((await call("add_radar_to_tracker",{id:first.candidate.id})).created).toBe(false);
+    await page.getByRole("button",{name:"Lihat di kalender"}).click();
+    await expect(page.locator("#editor")).toBeVisible();
+    await expect(page.locator("#editor [name=time]")).toHaveValue("10:00");
+    await page.locator("#close").click();
+    await expect(page.locator(".track-name").filter({hasText:"onerror"})).toHaveCount(1);
+    await expect(page.locator(".track-name").filter({hasText:"Lomba Tanpa Tenggat"})).toHaveCount(1);
+    const duplicate = await call("create_competition",{name:"Lomba Tanpa Tenggat",deadline:shift(today,9)});
+    expect(duplicate.isError).toBe(true);
+    await page.locator("#filter-button").click();
+    await page.getByRole("option",{name:"Perlu tindak lanjut"}).click();
+    await expect(page.locator(".track-name").filter({hasText:"onerror"})).toHaveCount(0);
+    expect(errors).toEqual([]);
+  } finally {
+    await client.close();
+  }
+});
+
+test("Radar: scan progress, source errors and keyboard tabs", async ({ page }) => {
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto("/tracker");
+  await page.fill("#key",process.env.TEST_OWNER);
+  await page.locator(".login .primary").click();
+  await expect(page.locator("#storage")).toHaveText("Spreadsheet lokal");
+  const run = { id:"x", by:"owner", status:"running", startedAt:new Date().toISOString() };
+  const overview = { count:0, now:wibNow(), ai:{ready:false}, sources:{
+    devpost:{label:"Devpost",home:"https://devpost.com/hackathons",status:"ok",count:3},
+    taikai:{label:"TAIKAI",home:"https://taikai.network/hackathons",status:"failed",error:"Situs menolak akses otomatis."},
+  }};
+  let polls = 0;
+  await page.route("**/api/radar", async route => {
+    const body = route.request().postDataJSON();
+    if (body?.action === "scan") return route.fulfill({json:{started:true,run}});
+    if (body?.action === "status") return route.fulfill({json:{...overview,run:++polls > 1 ? {...run,status:"done",finishedAt:new Date().toISOString()} : run}});
+    return route.continue();
+  });
+  await page.route("**/api/radar?*", route => route.fulfill({json:{...overview,total:0,rows:[],warning:"",run:polls > 1 ? {...run,status:"done",finishedAt:new Date().toISOString()} : null}}));
+  await page.locator("#tab-calendar").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("#tab-radar")).toBeFocused();
+  await expect(page.locator("#radar-empty")).toContainText("Belum ada hasil");
+  await page.locator("#radar-scan").click();
+  await expect(page.locator("#radar-scan")).toBeDisabled();
+  await expect(page.locator("#radar-state")).toContainText("1 sumber gagal",{timeout:20000});
+  await expect(page.locator("#radar-scan")).toBeEnabled();
+  await page.locator(".radar-sources summary").click();
+  await expect(page.locator("#radar-status")).toContainText("menolak akses");
+  await expect(page.locator("#radar-status")).toContainText("Belum aktif");
+  await page.goBack();
+  await expect(page.locator("#calendar")).toBeVisible();
 });

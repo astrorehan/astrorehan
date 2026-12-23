@@ -18,6 +18,10 @@ export default defineConfig({
     env: {
       TRACKER_OWNER_KEY: process.env.TEST_OWNER,
       TRACKER_MCP_TOKEN: process.env.TEST_AGENT,
+      TRACKER_SUPABASE_URL: "",
+      TRACKER_SUPABASE_KEY: "",
+      TRACKER_SUPABASE_SECRET: "",
+      DEEPSEEK_API_KEY: "",
       TRACKER_SHEETS_URL: "",
       TRACKER_SHEETS_SECRET: "",
       TRACKER_LOCAL_DIR: join(tmpdir(), "tracker-ui-" + process.pid),

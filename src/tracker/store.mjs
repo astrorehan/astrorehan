@@ -16,7 +16,12 @@ export function cells(row) {
   return keys.map(key => key === "status" ? statuses[row.status] : row[key]);
 }
 
-// The revision also changes when the owner edits a cell in Sheets.
+export function fromCells(values) {
+  const row = Object.fromEntries(keys.map((key,i) => [key, values[i] ?? ""]));
+  return { ...row, status: statusCodes.get(row.status) };
+}
+
+// The revision also changes when the owner edits a cell in Sheets or Supabase.
 function revision(values) {
   const hex = createHash("sha256").update(JSON.stringify(values)).digest("hex");
   return [hex.slice(0,8),hex.slice(8,12),"8"+hex.slice(13,16),"a"+hex.slice(17,20),hex.slice(20,32)].join("-");
@@ -27,8 +32,7 @@ export function records(table) {
   if (JSON.stringify(labels) !== JSON.stringify(header)) throw new Error("Kolom Tracker tidak sesuai.");
   const ids = new Set();
   return data.map(values => {
-    const row = Object.fromEntries(keys.map((key,i) => [key, values[i] ?? ""]));
-    row.status = statusCodes.get(row.status);
+    const row = fromCells(values);
     const { id, updatedBy, updatedAt, ...fields } = row;
     const version = revision(cells(row));
     if (!competition.safeParse(fields).success || !identity.safeParse({id,version}).success ||

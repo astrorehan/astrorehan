@@ -25,13 +25,13 @@
   box-shadow: 0 0 6px 2px #fff197;
   opacity: 0;
 }
-.tracker form[aria-busy=true] .primary {
+.tracker :is(form,.entry)[aria-busy=true] .primary {
   position: relative;
   opacity: 1;
   color: transparent;
   pointer-events: none;
 }
-.tracker form[aria-busy=true] .primary::after {
+.tracker :is(form,.entry)[aria-busy=true] .primary::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -62,7 +62,7 @@
   @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
   .sunlight i { animation: drifting var(--cycle) var(--delay) linear infinite; }
   .haze { animation: veil 7s ease-in-out infinite alternate; }
-  .tracker-header,.dash-head,.calendar,.login form { animation: tracker-fade .36s ease-out; }
+  .tracker-header,.dash-head,.calendar,.radar,.login form { animation: tracker-fade .36s ease-out; }
   .tracker .eyebrow,.tracker h1,.login p,.login .access-field,#soon-title { animation: tracker-in .52s var(--ease-out) backwards; }
   .tracker h1,.login .access-field { animation-delay: .05s; }
   #soon-title,.login p { animation-delay: .1s; }
@@ -82,10 +82,10 @@
   #close:hover svg { rotate: 90deg; }
   .date-steps button:hover svg { scale: 1.15; }
   .bar:hover .pin { scale: 1.12 1.22; }
-  #editor[open]::backdrop { animation: tracker-fade .25s; }
-  #editor[open] .editor-body > * { animation: tracker-in .35s var(--ease-out) backwards; }
-  #editor[open] .editor-body > :nth-child(n+5) { animation-delay: .05s; }
-  #editor[open] .editor-body > :nth-child(n+10) { animation-delay: .1s; }
+  .drawer[open]::backdrop { animation: tracker-fade .25s; }
+  .drawer[open] .editor-body > * { animation: tracker-in .35s var(--ease-out) backwards; }
+  .drawer[open] .editor-body > :nth-child(n+5) { animation-delay: .05s; }
+  .drawer[open] .editor-body > :nth-child(n+10) { animation-delay: .1s; }
   .scroll-frame:has([aria-busy=true]) + #empty {
     background: linear-gradient(100deg, transparent 25%,#ffdf983d 48%,transparent 72%) 100% 0/230% 100%;
     animation: shimmer 2s linear infinite;
