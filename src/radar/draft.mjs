@@ -1,5 +1,5 @@
 import { wibNow } from "../tracker/fields.mjs";
-import { clean, facts, links, linkKey, match, present, safeLink, sourceText } from "./model.mjs";
+import { clean, facts, links, linkKey, present, safeLink, sourceText } from "./model.mjs";
 import { open, reader } from "./net.mjs";
 import { allowedForAI, host, mentions, newCandidate, publicError, refusing } from "./scan.mjs";
 import { officialPage, postLink, readPost } from "./sources.mjs";
@@ -45,7 +45,8 @@ export async function buildDraft({ url = "", text = "", image, ideas, idea }, { 
   if (!link && url && !post) messages.push("Situs ini tidak bisa dibaca otomatis. Tempel isi post atau tangkapan layarnya.");
   link ||= eventLink(parts.map(part => part.text).join("\n"));
 
-  const known = link && candidates.find(item => match({ name: "", deadline: "", links: links(item) }, { name: "", deadline: "", links: [link] }) === "same");
+  const key = linkKey(link);
+  const known = key && candidates.find(item => links(item).some(value => linkKey(value) === key));
   const candidate = known ? structuredClone(known) : newCandidate(at);
   let title = "";
   async function readPage(target) {

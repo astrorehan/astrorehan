@@ -127,6 +127,19 @@ test("a draft warns about a tracker row, and works without a key", async () => {
   assert.ok(plain.messages.some(text => text.includes("API key DeepSeek belum aktif")));
 });
 
+test("a draft uses a Radar candidate only when the link is the same", async () => {
+  const { draft, store } = setup({ sites: { "https://orbit.example/jam": html } });
+  const candidate = (id, name, url) => ({ id, created: "2026-12-01T00:00:00.000Z", finds: { devgrants: { source: "devgrants", url, at: "2026-12-01T00:00:00.000Z", text: "", facts: { name, url, announcement: { date: shift(due, 9), time: "", note: "" } } } }, ai: null, manual: null, review: "new", note: "" });
+  await store.mutate(state => { state.candidates.push(candidate("00000000-0000-4000-8000-000000000001", "Lomba Lain", "https://lain.example/a")); });
+  const other = await draft({ url: "https://orbit.example/jam" });
+  assert.equal(other.draft.name, "Orbit Jam");
+  assert.equal(other.draft.announcement, "");
+  assert.ok(!other.draft.notes.includes("lain.example"));
+  await store.mutate(state => { state.candidates.push(candidate("00000000-0000-4000-8000-000000000002", "Orbit Jam Resmi", "https://orbit.example/jam?utm_source=x")); });
+  const same = await draft({ url: "https://orbit.example/jam" });
+  assert.equal(same.draft.announcement, shift(due, 9));
+});
+
 test("post links and event links are recognized", () => {
   assert.equal(postLink("https://mobile.twitter.com/a_b/status/99/photo/1"), "https://x.com/a_b/status/99");
   assert.equal(postLink("https://x.com/i/web/status/99"), "https://x.com/i/status/99");

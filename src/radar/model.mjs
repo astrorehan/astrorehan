@@ -102,6 +102,8 @@ const heads = name => [name, String(name).split(/\s*[:|–—]\s*/)[0]].map(word
 export function match(a, b) {
   const keys = new Set(a.links.map(linkKey).filter(Boolean));
   if (b.links.some(value => keys.has(linkKey(value)))) return "same";
+  // A missing name says nothing about the event.
+  if (!a.name || !b.name) return "";
   const pairs = heads(a.name).flatMap(x => heads(b.name).map(y => overlap(x, y)));
   const gap = a.deadline && b.deadline ? Math.abs(daysBetween(a.deadline, b.deadline)) : null;
   if (overlap(words(a.name), words(b.name)).equal && (gap === null || gap <= 3)) return "same";
