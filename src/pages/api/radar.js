@@ -16,8 +16,10 @@ export async function ALL({ request, cookies, url }) {
     if (!agent && !sameOrigin(request)) return error("Asal permintaan ditolak.", 403);
     if (!request.headers.get("content-type")?.startsWith("application/json")) return error("Gunakan JSON.", 415);
     const raw = await request.text();
-    if (raw.length > 65_536) return error("Data terlalu besar.", 413);
+    if (raw.length > 3_100_000) return error("Data terlalu besar.", 413);
     const { action, ...data } = JSON.parse(raw);
+    // Only a draft can carry a screenshot.
+    if (action !== "draft" && raw.length > 65_536) return error("Data terlalu besar.", 413);
     return reply(await act(action, data, agent ? "mcp" : "owner"));
   } catch (err) {
     if (err instanceof SyntaxError) return error("Format JSON tidak valid.", 400);

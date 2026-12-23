@@ -254,3 +254,22 @@ export async function officialPage(read, url) {
   if (text.length < 40) throw new SourceError("Halaman tidak memuat teks yang bisa dibaca.");
   return { ...find("page", url, { url }, text, { ai: page.ai }), title: name };
 }
+
+export function postLink(value) {
+  let url;
+  try { url = new URL(value); } catch { return ""; }
+  const [, user, id] = /^(?:(?:www|mobile|m)\.)?(?:x|twitter)\.com$/i.test(url.hostname) ? url.pathname.match(/^\/(\w{1,20}|i\/web)\/status(?:es)?\/(\d{1,25})/) ?? [] : [];
+  return id ? "https://x.com/" + (user === "i/web" ? "i" : user) + "/status/" + id : "";
+}
+// X publishes this endpoint for programs, without a login. Only an owner or agent request for one post uses it, never a scan.
+export async function readPost(fetcher, url) {
+  const page = await fetcher("https://publish.x.com/oembed?omit_script=1&dnt=true&url=" + encodeURIComponent(url), { limit: 200_000, timeout: 12_000 });
+  if (page.status !== 200) {
+    throw new SourceError([403, 404].includes(page.status) ? "Post X tidak ada, atau akunnya terkunci." : "X menjawab HTTP " + page.status + ".", "refused");
+  }
+  const data = JSON.parse(page.text);
+  const body = String(data.html).match(/<p\b[^>]*>([\s\S]*)<\/p>/)?.[1];
+  const text = plain(body, 6000);
+  if (!text) throw new SourceError("Post X tidak memuat teks.");
+  return { text: "Post by " + clean(data.author_name, 120) + ":\n" + text, short: [...new Set(text.match(/https:\/\/t\.co\/\w+/g) ?? [])] };
+}

@@ -8,7 +8,7 @@ import { adapters, officialPage } from "./sources.mjs";
 export const lockTime = 6 * 60_000;
 const budget = 230_000;
 // These hosts answer automated requests with a challenge. Respect that and use other sources.
-const refusing = /(^|\.)(devpost\.com|dorahacks\.io)$/;
+export const refusing = /(^|\.)(devpost\.com|dorahacks\.io)$/;
 const direct = /(^|\.)(taikai\.network|hackquest\.io|superteam\.fun|devfolio\.co)$/;
 const days = (from, to) => (to - Date.parse(from ?? 0)) / 86_400_000;
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -74,23 +74,23 @@ async function pool(items, size, work) {
     while (queue.length) await work(queue.shift());
   }));
 }
-const publicError = error => error instanceof SourceError ? error.message
+export const publicError = error => error instanceof SourceError ? error.message
   : error?.name === "ZodError" || error instanceof SyntaxError ? "Bentuk data sumber berubah." : "Sumber tidak bisa dihubungi.";
 
 const nameWords = name => clean(name).toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [];
-function mentions(text, name) {
+export function mentions(text, name) {
   const words = nameWords(name).filter(word => !/^(hackathon|challenge|the|and|for|20\d\d)$/.test(word));
   const body = text.toLowerCase();
   return words.length > 0 && words.filter(word => body.includes(word)).length / words.length >= .75;
 }
 
-const allowedForAI = candidate => ({ ...candidate, finds: Object.fromEntries(Object.entries(candidate.finds).filter(([, find]) => find.ai !== false)) });
+export const allowedForAI = candidate => ({ ...candidate, finds: Object.fromEntries(Object.entries(candidate.finds).filter(([, find]) => find.ai !== false)) });
 export const needsAnalysis = (candidate, ai) => {
   const text = sourceText(allowedForAI(candidate));
   return text.length >= 200 && candidate.ai?.hash !== ai.hash(text);
 };
 
-const host = value => { try { return new URL(value).hostname.toLowerCase(); } catch { return ""; } };
+export const host = value => { try { return new URL(value).hostname.toLowerCase(); } catch { return ""; } };
 const official = (row, force) => [row.url, row.rulesUrl].find(url => url.startsWith("https:") && !refusing.test(host(url)) && (force || !direct.test(host(url))));
 const pageDue = (candidate, row, now) => !!official(row) && days(candidate.pageTried ?? candidate.finds.page?.at, now) >= 4;
 const thin = candidate => Object.values(candidate.finds).filter(find => find.source !== "search").reduce((sum, find) => sum + find.text.length, 0) < 700;

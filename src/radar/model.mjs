@@ -252,7 +252,9 @@ const time = value => value.date + (value.time ? " " + value.time + " WIB" : " (
 // Build the tracker row. Fields without a column go into the rules and notes.
 export function trackerRow(row, extra = {}) {
   const deadline = extra.deadline || row.deadline.date;
-  const start = row.buildStart.date && row.buildStart.date <= deadline ? row.buildStart.date : "";
+  const start = row.buildStart.date && (!deadline || row.buildStart.date <= deadline) ? row.buildStart.date : "";
+  // After a complete reading, a loose sentence for an unknown rule only adds noise.
+  const detail = item => item.note && (item.value !== "unknown" || !row.analysis) ? ". " + item.note : "";
   const lines = list => list.filter(Boolean).join("\n").slice(0, 7900);
   return {
     name: row.name, organizer: row.organizer, project: extra.project ?? "", status: extra.status ?? "option",
@@ -261,8 +263,8 @@ export function trackerRow(row, extra = {}) {
     rules: lines([
       "Format: " + modes[row.mode] + (row.solo.value === "yes" ? ", bisa sendiri" : row.solo.value === "no" ? ", wajib tim" : ", aturan tim belum pasti"),
       row.indonesia.value === "yes" ? "Terbuka untuk Indonesia" : "Syarat negara: cek lagi",
-      "Proyek lama: " + projectRules[row.oldProject.value] + (row.oldProject.note ? ". " + row.oldProject.note : ""),
-      "Aturan AI: " + aiRules[row.aiRule.value] + (row.aiRule.note ? ". " + row.aiRule.note : ""),
+      "Proyek lama: " + projectRules[row.oldProject.value] + detail(row.oldProject),
+      "Aturan AI: " + aiRules[row.aiRule.value] + detail(row.aiRule),
       ...row.requirements.map(item => "- " + item),
     ]),
     notes: lines([
@@ -272,7 +274,7 @@ export function trackerRow(row, extra = {}) {
       row.prize.creditText && "Kredit atau barang: " + row.prize.creditText,
       row.effort && "Perkiraan usaha: " + row.effort.min + "–" + row.effort.max + " jam",
       row.note && "Catatan: " + row.note,
-      row.uncertain.length && "Perlu dicek: " + row.uncertain.join(" "),
+      row.uncertain.length && "Perlu dicek: " + row.uncertain.map(item => item.replace(/[.\s]*$/, ".")).join(" "),
       "Dari Lomba Radar, diperiksa " + wibNow(Date.parse(row.checkedAt)).replace("T", " ") + " WIB",
       ...[...new Set(row.evidence.map(item => item.url))].slice(0, 6),
     ]),

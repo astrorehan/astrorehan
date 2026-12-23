@@ -19,6 +19,7 @@ function setup() {
       if (after) rows.set(after.id, after); else rows.delete(before.id);
       return true;
     },
+    tracker_pin: ({ p_action: action, p_hash: hash, p_client: client }) => [action, hash, client].join("|"),
     radar_read: () => radar,
     radar_write({ p_revision: revision, p_state: state }) {
       if ((radar?.revision ?? 0) !== revision) return null;
@@ -51,6 +52,8 @@ test("Supabase keeps rows, versions and manual edits", async () => {
   const [edited] = await store.list();
   assert.equal(await store.remove(edited), 1);
   assert.deepEqual(await store.list(), []);
+  assert.equal(await store.pin("has"), "has||");
+  assert.equal(await store.pin("check", "a", "b"), "check|a|b");
   await assert.rejects(supabaseStore(supabase(url, "public", "x".repeat(32), send)).list(), /HTTP 403/);
   assert.throws(() => supabase("https://example.org", "public", secret));
   assert.throws(() => supabase(url, "public", "short"));

@@ -143,6 +143,58 @@
 #radar-deadline { margin-bottom: 12px; }
 #radar-error:not(:empty) { margin-bottom: 10px; }
 
+/* Draft from a link, inside the entry drawer */
+#draft { display: grid; gap: 12px; padding: 16px; border: 1px solid #f0dcbb; border-radius: 14px; background: #fff8e9; }
+#draft[hidden],#draft [hidden] { display: none; }
+#draft h3 { margin: 0; padding: 0; border: 0; }
+.draft-link { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; }
+.tracker #draft-make { background: var(--ink); border-color: var(--ink); color: #fffaf0; padding-inline: 16px; }
+.tracker #draft-make:hover { background: #4a3426; }
+#draft-make:disabled { opacity: .55; cursor: default; }
+#draft summary { display: flex; align-items: center; gap: 6px; width: fit-content; padding: 4px 0; color: var(--ink-2); font-size: 13px; font-weight: 530; cursor: pointer; list-style: none; }
+#draft summary::-webkit-details-marker { display: none; }
+#draft summary:hover { color: var(--sun); }
+#draft details[open] summary { margin-bottom: 8px; }
+#draft details[open] summary svg { rotate: 180deg; }
+.draft-image { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.tracker .draft-image .action { position: relative; display: inline-flex; align-items: center; gap: 8px; }
+.draft-image input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.draft-image label:focus-within { border-color: #e88446; box-shadow: 0 0 0 3px #ffa54d2e; }
+#draft-picked { display: flex; align-items: center; gap: 6px; }
+#draft-preview { width: 40px; height: 40px; border: 1px solid #dfd6c7; border-radius: 9px; object-fit: cover; }
+.tracker #draft-unpick { width: 40px; padding: 0; }
+.tracker #draft .draft-check { display: flex; align-items: center; gap: 9px; width: fit-content; cursor: pointer; }
+.tracker #draft :is([type=checkbox],[type=radio]) { flex: none; width: 17px; min-height: 17px; height: 17px; margin: 0; padding: 0; box-shadow: none; accent-color: #c2511d; }
+#draft-status { color: var(--ink-2); font-size: 13.5px; }
+#draft-status:empty { display: none; }
+#draft-result { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid #f0dcbb; font-size: 14px; overflow-wrap: anywhere; }
+#draft-result strong { font-weight: 595; }
+#draft-result .plain-list { font-size: 13.5px; color: var(--ink-2); }
+.draft-warning { padding: 9px 12px; border-radius: 10px; background: #fde2d8; color: #7e2a1b; }
+:is(.draft-warning button,.draft-short a) { font-weight: 560; text-decoration: underline; text-underline-offset: 3px; }
+.draft-short a { color: var(--sun); }
+.draft-ideas { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.draft-ideas legend { margin-bottom: 8px; padding: 0; font-size: 13px; font-weight: 560; }
+.tracker .draft-ideas label { display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; border: 1px solid #ecdcc3; border-radius: 11px; background: #fffefa; color: var(--ink); cursor: pointer; }
+.tracker .draft-ideas label:has(:checked) { border-color: #e3a679; background: #fff1dc; }
+.draft-ideas b { font-size: 14px; font-weight: 590; }
+.draft-ideas small { display: block; margin-top: 3px; color: var(--ink-2); font-size: 13px; font-weight: 420; line-height: 1.45; }
+
+/* PIN */
+#pin-dialog { width: min(92vw,410px); margin: auto; padding: 0; border: 1px solid #e8d7bd; border-radius: 20px; background: var(--paper); color: var(--ink); box-shadow: 0 20px 60px #64370f33; }
+#pin-dialog::backdrop { background: #38231161; backdrop-filter: blur(4px); }
+#pin-form { display: grid; gap: 14px; padding: 22px; }
+#pin-form header,#pin-form footer { justify-content: space-between; }
+#pin-form h2 { font-size: 23px; font-weight: 540; letter-spacing: -.04em; }
+#pin-form label { display: grid; gap: 5px; }
+#pin-form input { font-size: 16px; letter-spacing: .12em; }
+#pin-close { width: 40px; padding: 0; }
+#pin-form footer .primary { margin-left: auto; }
+#pin-remove { color: var(--error); }
+#pin-state { color: var(--ink-2); font-size: 14px; line-height: 1.5; }
+#pin-done { color: #29583a; font-size: 14px; }
+#pin-form p:empty { display: none; }
+
 @media (max-width: 1220px) {
   .radar-bar { flex-wrap: wrap; }
   .radar-bar .search { flex: 1 1 100%; max-width: none; margin: 0; }

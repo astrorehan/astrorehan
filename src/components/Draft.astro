@@ -1,0 +1,28 @@
+---
+import ChevronDown from "@lucide/astro/icons/chevron-down";
+import ImagePlus from "@lucide/astro/icons/image-plus";
+import X from "@lucide/astro/icons/x";
+---
+<section id="draft" class="wide" aria-labelledby="draft-title">
+  <h3 id="draft-title">Isi dari tautan</h3>
+  <div class="draft-link">
+    <input id="draft-url" form="draft-form" type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="2400" aria-label="Tautan lomba atau post X" placeholder="Tautan lomba atau post X" />
+    <button form="draft-form" class="action" id="draft-make">Buat draft</button>
+  </div>
+  <details id="draft-more">
+    <summary>Tempel teks atau tangkapan layar<ChevronDown size={15}/></summary>
+    <label>Isi pengumuman<textarea id="draft-text" form="draft-form" rows="4" maxlength="12000"></textarea></label>
+    <div class="draft-image">
+      <label class="action"><ImagePlus size={16}/><span>Pilih gambar</span><input id="draft-file" form="draft-form" type="file" accept="image/*" /></label>
+      <span id="draft-picked" hidden><img id="draft-preview" alt="Tangkapan layar yang dipilih" /><button type="button" class="action" id="draft-unpick" aria-label="Hapus gambar"><X size={15}/></button></span>
+    </div>
+  </details>
+  <label class="draft-check"><input type="checkbox" id="draft-ideas" form="draft-form" />Sertakan ide proyek</label>
+  <label id="draft-idea-field" hidden>Ide Anda (opsional)<textarea id="draft-idea" form="draft-form" rows="2" maxlength="2000" placeholder="Kosongkan untuk mendapat tiga usulan"></textarea></label>
+  <p id="draft-error" class="radar-error" role="alert"></p>
+  <p id="draft-status" role="status"></p>
+  <div id="draft-result" hidden></div>
+</section>
+<script>
+  import "../scripts/draft.js";
+</script>

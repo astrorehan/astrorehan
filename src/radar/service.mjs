@@ -3,6 +3,7 @@ import { statuses, wibNow } from "../tracker/fields.mjs";
 import { create } from "../tracker/schema.mjs";
 import { filterRows, fits, reviews, scanned, sources } from "./fields.mjs";
 import { clean, comparable, facts, linkKey, match, present, trackerItem, trackerRow } from "./model.mjs";
+import { buildDraft } from "./draft.mjs";
 import { reader } from "./net.mjs";
 import { applyPatch, begin, enrich, locate, newCandidate, running, scan } from "./scan.mjs";
 import { officialPage } from "./sources.mjs";
@@ -14,7 +15,19 @@ const flag = z.boolean().optional();
 const date = z.iso.date();
 const id = z.uuid();
 
+const draftFields = z.strictObject({
+  url: z.url({ protocol: /^https?$/ }).max(2048).optional().describe("Halaman lomba, atau post X"),
+  text: z.string().trim().max(12_000).optional().describe("Isi pengumuman, jika halaman tidak bisa dibaca otomatis"),
+  image: z.string().max(3_000_000).refine(value => /^data:image\/(jpeg|png|webp);base64,/.test(value.slice(0, 40))).optional(),
+  ideas: z.boolean().default(false).describe("Sertakan ide proyek"),
+  idea: z.string().trim().max(2000).optional().describe("Ide milik pengguna untuk dikembangkan. Kosongkan untuk mendapat tiga usulan."),
+});
+const filled = [value => value.url || value.text || value.image, "Isi url atau text."];
+// Agents send text. Only the web form sends a screenshot.
+export const agentDraft = draftFields.omit({ image: true }).refine(...filled);
+
 export const shapes = {
+  draft: draftFields.refine(...filled),
   search: z.strictObject({
     query: z.string().trim().max(200).optional().describe("Kata dalam nama, penyelenggara, ringkasan, hadiah, atau sumber"),
     view: z.enum(["open", "all", "added", ...Object.keys(reviews)]).default("open").describe("open: yang masih bisa diputuskan"),
@@ -201,6 +214,23 @@ export function createRadar({ store, tracker, ai = () => null, background = prom
       background(work.catch(() => {}));
       return { started: true, message: "Pemindaian berjalan di server. Baca hasilnya dengan status.", run };
     },
+  };
+
+  actions.draft = async input => {
+    const engine = ai();
+    if (input.image && !engine) throw new RadarError("Membaca gambar perlu API key DeepSeek di server.", 422);
+    let built;
+    // Reading a link must still work when the Radar data is not available.
+    try { built = await buildDraft(input, { ai: engine, fetcher, candidates: (await store.read().catch(() => ({ candidates: [] }))).candidates }); }
+    catch (error) {
+      if (error.name === "SourceError") throw new RadarError(error.message, 502);
+      throw error;
+    }
+    const { tracker: same, similar, ...row } = attach({ ...built.row, trackerId: undefined }, await trackerItems(false).catch(() => []));
+    return {
+      draft: { ...trackerRow(row, { project: built.ideas.length === 1 ? built.ideas[0].title : "" }), ...(built.empty && { rules: "", notes: "" }) }, recognized: !built.empty, ideas: built.ideas, messages: built.messages,
+      uncertain: built.empty ? [] : row.uncertain, evidence: row.evidence, fit: row.fit, reasons: built.empty ? [] : row.reasons, shortLinks: built.short, tracker: same, similar,
+    };
   };
 
   return async function act(action, data = {}, by = "owner") {

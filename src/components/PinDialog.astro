@@ -1,0 +1,25 @@
+---
+import X from "@lucide/astro/icons/x";
+import { pinPattern } from "../tracker/pin.mjs";
+const { active } = Astro.props;
+---
+<dialog id="pin-dialog" aria-labelledby="pin-title">
+  <form id="pin-form" autocomplete="off">
+    <header class="row">
+      <h2 id="pin-title">PIN masuk</h2>
+      <button type="button" id="pin-close" class="action" aria-label="Tutup"><X size={18}/></button>
+    </header>
+    <p id="pin-state" data-active={String(!!active)}></p>
+    <label>PIN baru<input id="pin-new" type="password" inputmode="numeric" pattern={pinPattern} title="6 sampai 12 angka" minlength="6" maxlength="12" autocomplete="new-password" required /></label>
+    <label>Ulangi PIN<input id="pin-again" type="password" inputmode="numeric" pattern={pinPattern} title="6 sampai 12 angka" minlength="6" maxlength="12" autocomplete="new-password" required /></label>
+    <p id="pin-error" class="failure" role="alert"></p>
+    <p id="pin-done" role="status"></p>
+    <footer class="row">
+      <button type="button" class="secondary" id="pin-remove">Hapus PIN</button>
+      <button class="primary">Simpan PIN</button>
+    </footer>
+  </form>
+</dialog>
+<script>
+  import "../scripts/pin.js";
+</script>

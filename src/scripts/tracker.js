@@ -206,6 +206,7 @@ function openEditor(row, deadline = today()) {
   }
   updateLinks();
   syncStatus();
+  document.dispatchEvent(new CustomEvent("tracker:editor", { detail: { fresh: !row } }));
   editor.showModal();
   $(".editor-scroll").scrollTop = 0;
   form.elements.namedItem("name").focus({preventScroll:true});

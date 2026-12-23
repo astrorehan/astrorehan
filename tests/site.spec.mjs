@@ -156,7 +156,7 @@ test("owner login, horizontal calendar, MCP input, conflicts and logout", async 
   await client.connect(transport);
   try {
     const names = (await client.listTools()).tools.map(t => t.name).sort();
-    expect(names).toEqual(["add_radar_to_tracker","analyze_radar_candidate","create_competition","get_radar_candidate","list_competitions",
+    expect(names).toEqual(["add_radar_to_tracker","analyze_radar_candidate","create_competition","draft_competition","get_radar_candidate","list_competitions",
       "radar_status","review_radar_candidate","scan_radar","search_radar","submit_radar_candidate","update_competition"]);
     const call = (name,args) => client.callTool({name,arguments:args});
     const created = await call("create_competition",{name:"Demo MCP",deadline:wibNow().slice(0,10),rules:"PDF"});
@@ -404,4 +404,143 @@ test("Radar: scan progress, source errors and keyboard tabs", async ({ page }) =
   await expect(page.locator("#radar-status")).toContainText("Belum aktif");
   await page.goBack();
   await expect(page.locator("#calendar")).toBeVisible();
+});
+
+test("a link, text or screenshot fills a new entry without replacing the owner's text", async ({ page }) => {
+  await page.emulateMedia({reducedMotion:"reduce"});
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  await page.goto("/tracker");
+  await page.fill("#key",process.env.TEST_OWNER);
+  await page.locator(".login .primary").click();
+  await expect(page.locator("#storage")).toHaveText("Spreadsheet lokal");
+  const deadline = shift(wibNow().slice(0,10),12);
+  const ideas = ["Peta","Rute","Data"].map(title => ({ title, pitch:"Untuk siswa <b>SMA</b>.", fit:"Sesuai tema.", steps:["Mulai"], risk:"Waktu." }));
+  const full = {
+    draft:{ name:"Orbit Jam", organizer:"Orbit", project:"", status:"option", start:"", deadline, time:"18:00", announcement:"", url:"https://orbit.example/jam", rulesUrl:"", rules:"Format: Online", notes:"Hadiah: $2,000" },
+    recognized:true, ideas, messages:["Tautan lomba ditemukan dari isi sumber."], uncertain:["Syarat negara"], evidence:[], fit:"check",
+    reasons:[{text:"Wajib tim",good:false},{text:"Online",good:true}], shortLinks:["https://t.co/abc"], tracker:null, similar:null,
+  };
+  const sent = [];
+  let answer = full;
+  await page.route("**/api/radar", route => {
+    const body = route.request().postDataJSON();
+    if (body?.action !== "draft") return route.continue();
+    sent.push(body);
+    return answer.error ? route.fulfill({status:502,json:answer}) : route.fulfill({json:answer});
+  });
+  const field = name => page.locator("#entry [name=" + name + "]");
+  await page.locator("#add").click();
+  await page.locator("#draft-make").click();
+  await expect(page.locator("#draft-error")).toHaveText("Isi tautan, teks, atau gambar dahulu.");
+  await page.locator("#draft-url").fill("bukan tautan");
+  await page.locator("#draft-url").press("Enter");
+  await expect(page.locator("#draft-error")).toHaveText("Tautan tidak valid.");
+  await field("organizer").fill("Isian saya");
+  await page.locator("#draft-url").fill("x.com/orbit/status/1");
+  await page.locator("#draft-ideas").check();
+  await page.locator("#draft-idea").fill("Peta bintang");
+  await page.locator("#draft-url").press("Enter");
+  await expect(field("name")).toHaveValue("Orbit Jam");
+  expect(sent[0]).toEqual({action:"draft",url:"https://x.com/orbit/status/1",ideas:true,idea:"Peta bintang"});
+  await expect(field("organizer")).toHaveValue("Isian saya");
+  await expect(field("deadline")).toHaveValue(deadline);
+  await expect(page.locator("[data-link=url]")).toBeVisible();
+  await expect(page.locator("#draft-result")).toContainText("Wajib tim");
+  await expect(page.locator("#draft-result")).toContainText("tidak diganti");
+  await expect(page.locator("#draft-result")).toContainText("<b>SMA</b>");
+  await page.getByRole("radio",{name:/^Peta/}).check();
+  await expect(field("project")).toHaveValue("Peta");
+  await page.getByRole("radio",{name:/^Rute/}).check();
+  await expect(field("project")).toHaveValue("Rute");
+  await expect(field("notes")).toHaveValue(/^Ide proyek: Rute\n[\s\S]*Hadiah: \$2,000$/);
+  expect(await field("notes").inputValue()).not.toContain("Ide proyek: Peta");
+  for (const width of [1440,390,320]) {
+    await page.setViewportSize({width,height:844});
+    expect(await page.locator(".editor-scroll").first().evaluate(e => e.scrollWidth - e.clientWidth),String(width)).toBeLessThanOrEqual(0);
+  }
+
+  // A new answer replaces automatic text only. The default date is cleared if no deadline is known.
+  answer = { ...full, ideas:[], recognized:true, draft:{...full.draft,name:"Orbit Dua",deadline:"",time:"",notes:""}, tracker:null };
+  await page.locator("#draft-make").click();
+  await expect(field("name")).toHaveValue("Orbit Dua");
+  await expect(field("deadline")).toHaveValue("");
+  await expect(field("project")).toHaveValue("");
+  answer = { error:"Saldo DeepSeek habis." };
+  await page.locator("#draft-make").click();
+  await expect(page.locator("#draft-error")).toHaveText("Saldo DeepSeek habis.");
+  await expect(field("name")).toHaveValue("Orbit Dua");
+  await page.locator("#close").click();
+
+  answer = full;
+  await page.locator("#add").click();
+  await expect(page.locator("#draft-url")).toHaveValue("");
+  await page.locator("#draft-more summary").click();
+  await page.locator("#draft-file").setInputFiles("public/icon-192.png");
+  await expect(page.locator("#draft-picked")).toBeVisible();
+  await page.locator("#draft-make").click();
+  await expect(field("name")).toHaveValue("Orbit Jam");
+  expect(sent.at(-1).image).toMatch(/^data:image\/jpeg;base64,/);
+  await page.getByText("Simpan",{exact:true}).click();
+  await expect(page.locator("#editor")).toBeHidden();
+  const track = page.locator(".track-name").filter({hasText:"Orbit Jam"});
+  await expect(track).toHaveCount(1);
+  await track.click();
+  await expect(page.locator("#draft")).toBeHidden();
+  await expect(page.locator("#entry [name=time]")).toHaveValue("18:00");
+  page.once("dialog",d => d.accept());
+  await page.locator("#delete").click();
+  await expect(track).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("the owner sets a PIN, signs in with it, and wrong tries are locked", async ({ page,request,baseURL }) => {
+  expect((await request.post("/api/pin",{data:{pin:"739164"}})).status()).toBe(401);
+  await page.goto("/tracker");
+  await expect(page.locator("#pin")).toHaveCount(0);
+  await page.fill("#key",process.env.TEST_OWNER);
+  await page.locator(".login .primary").click();
+  await expect(page.locator("#dashboard")).toBeVisible();
+  const api = page.context().request;
+  expect((await api.post("/api/pin",{headers:{origin:"https://example.org"},data:{pin:"739164"}})).status()).toBe(403);
+  expect((await api.post("/api/pin",{headers:{origin:baseURL},data:{pin:"123456"}})).status()).toBe(400);
+  try {
+    await page.locator("#pin-open").click();
+    await page.locator("#pin-new").fill("739164");
+    await page.locator("#pin-again").fill("739165");
+    await page.getByText("Simpan PIN").click();
+    await expect(page.locator("#pin-error")).toHaveText("Kedua PIN tidak sama.");
+    await page.locator("#pin-again").fill("739164");
+    await page.getByText("Simpan PIN").click();
+    await expect(page.locator("#pin-done")).toContainText("PIN tersimpan");
+    await page.locator("#pin-close").click();
+    await page.getByText("Keluar").click();
+    await expect(page.locator("#pin")).toBeVisible();
+    await page.fill("#pin","739164");
+    await page.locator(".login .primary").click();
+    await expect(page.locator("#dashboard")).toBeVisible();
+    await page.getByText("Keluar").click();
+    for (let i = 0; i < 5; i++) {
+      await page.fill("#pin","73917" + i);
+      await page.locator(".login .primary").click();
+      await expect(page.getByRole("alert")).toHaveText("PIN salah.");
+    }
+    await page.fill("#pin","739164");
+    await page.locator(".login .primary").click();
+    await expect(page.getByRole("alert")).toContainText("Terlalu banyak percobaan");
+    await page.getByRole("link",{name:"Pakai kunci pemilik"}).click();
+    await page.fill("#key",process.env.TEST_OWNER);
+    await page.locator(".login .primary").click();
+    await expect(page.locator("#dashboard")).toBeVisible();
+    await expect(page).toHaveURL(/\/tracker$/);
+    await page.locator("#pin-open").click();
+    page.once("dialog",d => d.accept());
+    await page.getByText("Hapus PIN").click();
+    await expect(page.locator("#pin-done")).toContainText("PIN dihapus");
+    await page.reload();
+    await page.getByText("Keluar").click();
+    await expect(page.locator("#key")).toBeVisible();
+  } finally {
+    await api.delete("/api/pin",{headers:{origin:baseURL}});
+  }
 });

@@ -16,6 +16,7 @@ import CalendarRange from "@lucide/astro/icons/calendar-range";
 import FileSpreadsheet from "@lucide/astro/icons/file-spreadsheet";
 import RadarIcon from "@lucide/astro/icons/radar";
 import Radar from "./Radar.astro";
+import Draft from "./Draft.astro";
 import { statuses } from "../tracker/fields.mjs";
 const options = Object.entries(statuses);
 const links = [
@@ -96,6 +97,7 @@ const links = [
       </header>
       <div class="editor-body">
         <p id="follow" class="wide" hidden></p>
+        <Draft />
         <label class="wide">Nama lomba<input name="name" required maxlength="240" autocomplete="off" /></label>
         <label>Penyelenggara<input name="organizer" maxlength="240" /></label>
         <div class="status-field"><span>Status</span><select id="status" name="status" aria-label="Status">{options.map(([key, value]) => <option value={key}>{value}</option>)}</select></div>
@@ -127,6 +129,7 @@ const links = [
         </div>
       </footer>
     </form>
+    <form id="draft-form" hidden></form>
     </div>
   </dialog>
 </main>

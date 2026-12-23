@@ -26,6 +26,6 @@ async function request(path, method, body, select = x => x, timeout = 30000) {
 
 registerTools(server, (method, body, select) => request("/api/competitions", method, body, select));
 // Reading a page and its summary can take longer than a tracker write.
-registerRadarTools(server, (action, data) => request("/api/radar", "POST", { action, ...data }, undefined, 100000));
+registerRadarTools(server, (action, data) => request("/api/radar", "POST", { action, ...data }, undefined, 200000));
 
 await server.connect(new StdioServerTransport());

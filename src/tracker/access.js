@@ -4,6 +4,7 @@ import { createStore } from "./store.mjs";
 import { sheetsStore } from "./sheets.mjs";
 import { supabase, supabaseStore } from "./supabase.mjs";
 import { withSnapshots } from "./cache.mjs";
+import { pinProblem } from "./pin.mjs";
 
 const name = import.meta.env.PROD ? "__Host-tracker" : "tracker";
 const ttl = 12 * 3600;
@@ -47,7 +48,8 @@ async function connect() {
   const db = call ? supabaseStore(call) : sheetsStore(sheetsURL(), sheetsKey());
   if (import.meta.env.DEV) {
     const { localSessions } = await import("./sessions.mjs");
-    return { ...db, ...localSessions(getSecret("TRACKER_LOCAL_DIR")) };
+    const { signIn, valid, signOut } = localSessions(getSecret("TRACKER_LOCAL_DIR"));
+    return { ...db, signIn, valid, signOut };
   }
   return db;
 }
@@ -66,14 +68,44 @@ function matches(candidate, secret) {
 }
 const digest = session => createHmac("sha256", owner()).update(remote()[0] || "xlsx").update(session).digest("hex");
 
-export async function login(cookies, key) {
-  if (!matches(key, owner())) return false;
+async function start(cookies) {
   const session = randomBytes(32).toString("base64url");
   const db = await store();
   await db.signIn(digest(session), Date.now() + ttl * 1000);
   if (import.meta.env.DEV && !db.snapshot()) void db.list().catch(() => {});
   cookies.set(name, session, { ...options, maxAge: ttl });
+}
+export async function login(cookies, key) {
+  if (!matches(key, owner())) return false;
+  await start(cookies);
   return true;
+}
+
+// The database gets only this value. Without the owner key, nobody can test PINs against it.
+const keyed = (kind, value) => createHmac("sha256", owner()).update(kind + "|" + value).digest("hex");
+let pinSeen = 0;
+export async function hasPin() {
+  if (!configured()) return false;
+  if (Date.now() - pinSeen < 60_000) return true;
+  // The owner key still works when this check fails.
+  try {
+    const found = await (await store()).pin?.("has") === "ok";
+    if (found) pinSeen = Date.now();
+    return found;
+  } catch { return false; }
+}
+// Returns "ok", "wrong", "locked" or "none".
+export async function loginPin(cookies, pin, address) {
+  if (!configured() || pinProblem(pin)) return "wrong";
+  const result = await (await store()).pin?.("check", keyed("pin", pin), keyed("client", address)) ?? "none";
+  if (result === "ok") await start(cookies);
+  return result;
+}
+export async function savePin(pin) {
+  const db = await store();
+  if (!db.pin) throw new Error("PIN memerlukan Supabase.");
+  await (pin ? db.pin("set", keyed("pin", pin)) : db.pin("clear"));
+  pinSeen = pin ? Date.now() : 0;
 }
 export async function logout(cookies) {
   const session = cookies.get(name)?.value;

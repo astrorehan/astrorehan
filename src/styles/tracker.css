@@ -129,9 +129,11 @@
 .login label { display: block; margin: 36px 0 8px; }
 .access-field { position: relative; color: var(--ink-3); }
 .access-field > svg { position: absolute; top: 18px; left: 18px; }
-.access-field #key { height: 54px; padding-inline: 48px; font-size: 16px; border-radius: 14px; background: #fffef7d9; }
+.tracker .access-field input { height: 54px; padding-inline: 48px; font-size: 16px; border-radius: 14px; background: #fffef7d9; }
 #reveal-key { position: absolute; inset: 0 0 0 auto; width: 51px; display: grid; place-items: center; }
 #reveal-key[aria-pressed=false] svg:last-child,#reveal-key[aria-pressed=true] svg:first-child { display: none; }
+.login-switch { display: block; width: fit-content; margin: 16px auto 0; padding: 6px; font-size: 14px; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
+.login-switch:hover { color: var(--sun); }
 .login .failure { margin-top: 10px; }
 .login .primary { width: 100%; margin-top: 18px; height: 52px; font-size: 15px; border-radius: 14px; }
 
